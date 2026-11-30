@@ -170,7 +170,7 @@ try {
       // Locate a word actually placed in the randomized grid; test both normal and reversed direction.
       let foundPath = null;
       let targetWord = null;
-      for (const word of words) {
+      for (const word of [...words].sort((a, b) => b.length - a.length)) {
         const letters = [...word.toLocaleUpperCase("hr")];
         for (let row = 0; row < 11 && !foundPath; row++) {
           for (let col = 0; col < 11 && !foundPath; col++) {
@@ -199,7 +199,7 @@ try {
       assert.match(await page.locator('[role="status"]').innerText(), /Početno slovo odabrano/, "Enter should select the starting letter");
       await page.locator(`[data-cell-index="${foundPath.at(-1)}"]`).focus();
       await page.keyboard.press("Space");
-      assert.match(await page.locator('[role="status"]').innerText(), new RegExp(`Pronađena riječ: ${targetWord}`), "Space should finish a valid keyboard-selected path");
+      assert.ok((await page.locator('[role="status"]').innerText()).includes(`Pronađena riječ: ${targetWord}`), "Space should finish a valid keyboard-selected path");
       assert.deepEqual(pageErrors, [], `keyboard word-search interaction produced browser errors: ${pageErrors.join("; ")}`);
       console.log("PASS word-search keyboard interaction finds a real placed word");
     } catch (error) {
