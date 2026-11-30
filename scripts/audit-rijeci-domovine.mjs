@@ -8,6 +8,8 @@ import {
 
 const centerSource = readFileSync("kviz/src/pages/CentarIgaraRijeci.jsx", "utf8");
 const classicSource = readFileSync("kviz/src/pages/RijeciDomovine.jsx", "utf8");
+const editorialSource = readFileSync("docs/rijeci-domovine-izvori.md", "utf8");
+assert.ok(!editorialSource.includes("\\n|"), "Editorial source table must not contain a literal escaped newline");
 
 function sectionBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
