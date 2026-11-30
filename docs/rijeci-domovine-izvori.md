@@ -35,4 +35,12 @@ Ovaj popis bilježi provjerljive izvore za novije pojmove i ispravke u rječniku
 - Neodređena odrednica **Kamenica** uklonjena je iz igre; skupina je dobila jasnije određeno mjesto **Tovarnik**.
 - Nazivi **Matoš**, **Brlić-Mažuranić**, **Marulić** i **Šenoa** usklađeni su s hrvatskim pravopisom.
 - Normalizacija slova sada čuva razliku između C/Č, C/Ć, D/Đ, S/Š i Z/Ž. Ulazne pločice zato zadržavaju izvorna hrvatska slova.
+## Preciziranje skupina gradova i mjesta
 
+Naslovi skupina su prilagođeni kako ne bi sve lokacije označavali kao službene gradove: skupine 3, 5, 7, 13 i 14 sada koriste naziv „Gradovi i mjesta”. U tim skupinama nalaze se i naselja ili općinska središta, primjerice Krašić (općina), Cavtat (naselje Općine Konavle), Vrsar (općina), Kumrovec (općina) i Desinić (općina). Klasifikaciju potvrđuju službene stranice lokalne samouprave:
+
+- [Općina Krašić – o općini](https://www.krasic.hr/o-opcini/)
+- [Općina Konavle – o nama](https://www.opcinakonavle.hr/o-nama/)
+- [Općina Vrsar – kontakt](https://www.vrsar.hr/kontakt/)
+- [Općina Kumrovec – o općini](https://kumrovec.hr/o-opcini/)
+- [Općina Desinić – općenito](https://desinic.hr/opcenito/)
