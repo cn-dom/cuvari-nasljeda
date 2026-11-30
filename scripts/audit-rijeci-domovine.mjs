@@ -72,6 +72,16 @@ for (const group of groups) {
   }
 }
 
+for (const correctedTitle of [
+  "Gradovi i mjesta – proširenje 3",
+  "Gradovi i mjesta – proširenje 5",
+  "Gradovi i mjesta – proširenje 7",
+  "Gradovi i mjesta – proširenje 13",
+  "Gradovi i mjesta – proširenje 14",
+]) {
+  assert.ok(groupTitles.has(correctedTitle), `Place classification group is missing: ${correctedTitle}`);
+}
+
 for (const entry of classicWords) {
   assert.ok(entry.explanation.trim(), `Klasična igra: missing explanation for ${entry.word}`);
   assert.ok(entry.level >= 1 && entry.level <= 3, `Invalid level for ${entry.word}`);
@@ -106,6 +116,8 @@ const wordSearchSection = sectionBetween(centerSource, "function WordSearch", "e
 assert.match(wordSearchSection, /onKeyDown=/, "Word search must support keyboard selection");
 assert.match(wordSearchSection, /focus-visible:outline/, "Word-search cells must show a visible keyboard focus");
 assert.ok(wordSearchSection.includes("Početno slovo odabrano"), "Word search must explain the two-step keyboard selection");
+assert.match(wordSearchSection, /role="list" aria-label="Riječi koje treba pronaći"/, "Word search target words must be exposed as an accessible list");
+assert.match(wordSearchSection, /role="listitem"/, "Word search target words must use list-item semantics");
 
 const scrambleUi = sectionBetween(centerSource, '{active==="scramble"&&', '{active==="guess"&&');
 assert.match(scrambleUi, /Odaberi slovo/);
