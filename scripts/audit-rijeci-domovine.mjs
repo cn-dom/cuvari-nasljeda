@@ -118,6 +118,7 @@ assert.match(wordSearchSection, /focus-visible:outline/, "Word-search cells must
 assert.ok(wordSearchSection.includes("Početno slovo odabrano"), "Word search must explain the two-step keyboard selection");
 assert.match(wordSearchSection, /role="list" aria-label="Riječi koje treba pronaći"/, "Word search target words must be exposed as an accessible list");
 assert.match(wordSearchSection, /role="listitem"/, "Word search target words must use list-item semantics");
+assert.match(wordSearchSection, /role="progressbar" aria-label="Napredak u pronalaženju riječi" aria-valuemin=\{0\} aria-valuemax=\{words\.length\} aria-valuenow=\{found\.length\}/, "Word-search progress must expose accessible progress values");
 
 const scrambleUi = sectionBetween(centerSource, '{active==="scramble"&&', '{active==="guess"&&');
 assert.match(scrambleUi, /Odaberi slovo/);
