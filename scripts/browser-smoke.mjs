@@ -145,7 +145,7 @@ try {
     }
   }
 
-  // Keyboard accessibility smoke for the word-search game.
+  // Keyboard accessibility smoke for the word-search game, including a real found-word path.
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const pageErrors = [];
@@ -161,15 +161,47 @@ try {
       const response = await page.goto(new URL("/kviz/?mode=words", base).href, { waitUntil: "domcontentloaded", timeout: 20000 });
       assert.ok(response && response.status() === 200, "word games should return HTTP 200 for keyboard testing");
       await page.getByRole("button", { name: "Otvori igru: Pronađi riječ" }).click();
-      const firstCell = page.locator('[data-cell-index="0"]');
-      await firstCell.focus();
+
+      const wordList = page.getByRole("list", { name: "Riječi koje treba pronaći" });
+      const words = (await wordList.locator('[role="listitem"]').allTextContents()).map(text => text.replace("✓", "").trim());
+      const cells = (await page.locator("[data-cell-index]").allTextContents()).map(text => text.trim().toLocaleUpperCase("hr"));
+      assert.equal(cells.length, 121, "word-search grid should contain 11x11 cells");
+
+      // Locate a word actually placed in the randomized grid; test both normal and reversed direction.
+      let foundPath = null;
+      let targetWord = null;
+      for (const word of words) {
+        const letters = [...word.toLocaleUpperCase("hr")];
+        for (let row = 0; row < 11 && !foundPath; row++) {
+          for (let col = 0; col < 11 && !foundPath; col++) {
+            for (const [dr, dc] of [[0, 1], [1, 0]]) {
+              for (const sequence of [letters, [...letters].reverse()]) {
+                const path = sequence.map((_, index) => {
+                  const r = row + dr * index;
+                  const c = col + dc * index;
+                  return r >= 0 && r < 11 && c >= 0 && c < 11 ? r * 11 + c : -1;
+                });
+                if (path.every(index => index >= 0) && path.every((index, pos) => cells[index] === sequence[pos])) {
+                  foundPath = path;
+                  targetWord = word;
+                  break;
+                }
+              }
+              if (foundPath) break;
+            }
+          }
+        }
+      }
+      assert.ok(foundPath && targetWord, "test should locate at least one word placed in the grid");
+
+      await page.locator(`[data-cell-index="${foundPath[0]}"]`).focus();
       await page.keyboard.press("Enter");
       assert.match(await page.locator('[role="status"]').innerText(), /Početno slovo odabrano/, "Enter should select the starting letter");
-      await page.locator('[data-cell-index="1"]').focus();
+      await page.locator(`[data-cell-index="${foundPath.at(-1)}"]`).focus();
       await page.keyboard.press("Space");
-      assert.match(await page.locator('[role="status"]').innerText(), /To nije tražena riječ/, "Space should finish a keyboard-selected path");
+      assert.match(await page.locator('[role="status"]').innerText(), new RegExp(`Pronađena riječ: ${targetWord}`), "Space should finish a valid keyboard-selected path");
       assert.deepEqual(pageErrors, [], `keyboard word-search interaction produced browser errors: ${pageErrors.join("; ")}`);
-      console.log("PASS word-search keyboard interaction");
+      console.log("PASS word-search keyboard interaction finds a real placed word");
     } catch (error) {
       failures.push(`/kviz/?mode=words keyboard interaction: ${error.message}`);
       console.error(`FAIL word-search keyboard interaction: ${error.message}`);
