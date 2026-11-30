@@ -478,18 +478,18 @@ const GROUPS = [
   {title:"Kultura – novi pojmovi",words:["ANTUN GUSTAV MATOŠ","IVANA BRLIĆ-MAŽURANIĆ","MARKO MARULIĆ","AUGUST ŠENOA"]},
   {title:"Gradovi – proširenje 1",words:["OSIJEK","KARLOVAC","VARAŽDIN","TROGIR"]},
   {title:"Gradovi – proširenje 2",words:["KORČULA","VINKOVCI","ILOK","MOTOVUN"]},
-  {title:"Gradovi – proširenje 3",words:["HUM","KRAŠIĆ","SOLIN","SISAK"]},
+  {title:"Gradovi i mjesta – proširenje 3",words:["HUM","KRAŠIĆ","SOLIN","SISAK"]},
   {title:"Gradovi – proširenje 4",words:["SENJ","POŽEGA","BJELOVAR","KOPRIVNICA"]},
-  {title:"Gradovi – proširenje 5",words:["GOSPIĆ","METKOVIĆ","OPATIJA","CAVTAT"]},
+  {title:"Gradovi i mjesta – proširenje 5",words:["GOSPIĆ","METKOVIĆ","OPATIJA","CAVTAT"]},
   {title:"Gradovi i mjesta – proširenje 6",words:["TOVARNIK","VODICE","NOVIGRAD","ROVINJ"]},
-  {title:"Gradovi – proširenje 7",words:["VRSAR","MALI LOŠINJ","KLANJEC","ZLATAR"]},
+  {title:"Gradovi i mjesta – proširenje 7",words:["VRSAR","MALI LOŠINJ","KLANJEC","ZLATAR"]},
   {title:"Gradovi – proširenje 8",words:["DONJI MIHOLJAC","SLATINA","KRIŽEVCI","IVANIĆ-GRAD"]},
   {title:"Gradovi – proširenje 9",words:["JASTREBARSKO","DUGO SELO","PETRINJA","GLINA"]},
   {title:"Gradovi – proširenje 10",words:["HRVATSKA KOSTAJNICA","NOVSKA","PAKRAC","DARUVAR"]},
   {title:"Gradovi – proširenje 11",words:["GAREŠNICA","ČAZMA","ORAHOVICA","MURSKO SREDIŠĆE"]},
   {title:"Gradovi – proširenje 12",words:["PRELOG","LUDBREG","NOVI MAROF","LEPOGLAVA"]},
-  {title:"Gradovi – proširenje 13",words:["IVANEC","KUMROVEC","GORNJA STUBICA","DONJA STUBICA"]},
-  {title:"Gradovi – proširenje 14",words:["DESINIĆ","PREGRADA","KUTINA","POPOVAČA"]},
+  {title:"Gradovi i mjesta – proširenje 13",words:["IVANEC","KUMROVEC","GORNJA STUBICA","DONJA STUBICA"]},
+  {title:"Gradovi i mjesta – proširenje 14",words:["DESINIĆ","PREGRADA","KUTINA","POPOVAČA"]},
   {title:"Gradovi – proširenje 15",words:["LIPIK","PLETERNICA","ŽUPANJA","OTOK"]},
   {title:"Baština – proširenje 1",words:["ARENA","DUBROVAČKE ZIDINE","GLAGOLJAŠI","KULTURNA BAŠTINA"]},
   {title:"Baština – proširenje 2",words:["NEMATERIJALNA BAŠTINA","MATERIJALNA BAŠTINA","ETNOGRAFSKI MUZEJ","MUZEJ HRVATSKIH ARHEOLOŠKIH SPOMENIKA"]},
@@ -672,7 +672,7 @@ function WordSearch({onBack}) {
   return <Frame title="Pronađi riječi" subtitle="Pronađi više hrvatskih riječi. Mogu biti vodoravno ili okomito, naprijed ili unatrag. Povuci mišem ili prstom preko slova." onBack={onBack}>
     <div className="mb-4 rounded-2xl border border-amber-200/20 bg-white/[.04] p-3">
       <div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs font-bold tracking-widest text-amber-200">PRONAĐI RIJEČI</span><span className="text-xs font-bold text-white/65">{found.length}/{words.length} pronađeno</span></div>
-      <div className="flex flex-wrap gap-2">{words.map(word=><span key={word} className={`rounded-full border px-3 py-1.5 text-xs font-black tracking-wide transition ${found.includes(word)?"border-emerald-300/50 bg-emerald-500/20 text-emerald-200 line-through":"border-white/15 bg-white/5 text-white/75"}`}>{word}{found.includes(word)?" ✓":""}</span>)}</div>
+      <div role="list" aria-label="Riječi koje treba pronaći" className="flex flex-wrap gap-2">{words.map(word=><span role="listitem" key={word} className={`rounded-full border px-3 py-1.5 text-xs font-black tracking-wide transition ${found.includes(word)?"border-emerald-300/50 bg-emerald-500/20 text-emerald-200 line-through":"border-white/15 bg-white/5 text-white/75"}`}>{word}{found.includes(word)?" ✓":""}</span>)}</div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-cyan-300 transition-all duration-300" style={{width:`${found.length/words.length*100}%`}}/></div>
     </div>
     <div ref={gridRef} onPointerMove={move} onPointerUp={finish} onPointerCancel={()=>{setAnchor(null);setDrag([]);}} onContextMenu={event=>event.preventDefault()} className="mx-auto grid max-w-lg grid-cols-11 gap-1 rounded-2xl border border-white/10 bg-[#081a2b] p-2 shadow-inner sm:gap-1.5 sm:p-3" style={{touchAction:"none",userSelect:"none"}} role="group" aria-label="Mreža slova za pronalaženje riječi">
