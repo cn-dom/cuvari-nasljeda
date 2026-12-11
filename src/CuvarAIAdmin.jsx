@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useState } from "react";
+import { puter } from "@heyputer/puter.js";
+import { supabase } from "./lib/supabase.js";
+import {
+  Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
+  CircleHelp, ClipboardList, Clock3, Code2, FileText, Flag, Gauge, Globe2,
+  LayoutDashboard, LockKeyhole, MessageSquare, Music2, Play, Plus, RefreshCw,
+  ScrollText, Send, ShieldCheck, Sparkles, Users, X
+} from "lucide-react";
+import "./cuvar-ai-admin.css";
+
+const OWNER_EMAIL = "patriasoul@protonmail.com";
+const STORAGE_KEY = "patriasoul.cuvar-ai.tasks.v1";
+const RULES = [
+  "Radi isključivo za PatriaSoul – Čuvari nasljeđa i poštujući njegov identitet, urednički standard i ciljeve.",
+  "Prije rada pregledaj postojeću implementaciju. Ne stvaraj duplikate funkcionalnosti i ne uklanjaj postojeće mogućnosti bez izričitog naloga.",
+  "Odgovaraj i izrađuj sadržaj na hrvatskom jeziku, s ispravnim hrvatskim slovima i pravopisom.",
+  "Ne izmišljaj povijesne činjenice, citate, izvore, osobe, događaje ni arhivske zapise. Razlikuj činjenice, tumačenja, predaje i svjedočanstva.",
+  "Ne traži, ne prikazuj i ne spremaj lozinke, API ključeve, tokene, privatne poruke, osobne podatke ni skrivene administratorske podatke.",
+  "Ne mijenjaj produkcijsku bazu, korisničke račune, uloge, rezultate kviza, bodove ili sigurnosne postavke bez posebne ovlasti i provjere.",
+  "Svaki razvojni zadatak mora imati plan, procjenu rizika, provjeru postojećeg stanja, testove i izvještaj o rezultatu.",
+  "Ne tvrdi da je kod izmijenjen, testiran ili objavljen ako se to stvarno nije dogodilo.",
+  "Prednost imaju male, povratne promjene. Čuvaj postojeći dizajn, službeni logotip i funkcionalnosti portala.",
+  "Ako nedostaju podaci, pristup ili ovlasti, jasno navedi prepreku i zatraži samo ono što je nužno."
+];
+const AREAS = [
+  { title: "Zid zajednice", desc: "Objave, komentari, profili, reakcije i obavijesti.", href: "/", icon: MessageSquare, group: "ZAJEDNICA", status: "Postojeći modul" },
+  { title: "Članovi i grupe", desc: "Korisnički profili, članstvo, grupe i razgovori.", href: "/administracija.html", icon: Users, group: "ZAJEDNICA", status: "Postojeća administracija" },
+  { title: "PatriaSoul kviz", desc: "Kvizovi, igre riječima, pitanja i rezultati.", href: "/kviz/", icon: BrainCircuit, group: "IGRE I ZNANJE", status: "Aktivno" },
+  { title: "Hrvatska pamti", desc: "Memorijalni zapisi, mjesta sjećanja i registar.", href: "/hrvatska-pamti-grobnice.html", icon: Flag, group: "DOMOVINA", status: "Aktivno" },
+  { title: "Forum i događaji", desc: "Teme, razgovori, javne stranice i događaji.", href: "/forum.html", icon: ClipboardList, group: "ZAJEDNICA", status: "Postojeći moduli" },
+  { title: "Kultura i vjera", desc: "Obrazovni sadržaji, baština i dnevne teme.", href: "/vjera-hrvata.html", icon: BookOpen, group: "SADRŽAJ", status: "Sadržaj portala" },
+  { title: "Mediji", desc: "Video arhiva, Hrvatski Val i povezani sadržaji.", href: "/video-arhiva.html", icon: Music2, group: "MEDIJI", status: "Postojeći moduli" },
+  { title: "AI centar", desc: "Postojeći Puter AI vodič i alati za učenje.", href: "/ai-centar.html", icon: Sparkles, group: "UMJETNA INTELIGENCIJA", status: "Puter integriran" }
+];
+
+function readTasks() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+function formatDate(value) {
+  try { return new Date(value).toLocaleString("hr-HR", { dateStyle: "medium", timeStyle: "short" }); }
+  catch { return "—"; }
+}
+function getReplyText(reply) {
+  const value = reply?.message?.content ?? reply?.text ?? reply?.content ?? reply;
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(part => part?.text || "").filter(Boolean).join("\n");
+  return String(value ?? "AI nije vratio tekst.");
+}
+
+export default function CuvarAIAdmin() {
+  const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [tab, setTab] = useState("overview");
+  const [tasks, setTasks] = useState(readTasks);
+  const [taskText, setTaskText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [aiStatus, setAiStatus] = useState("Čeka prvi poziv");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [ruleOpen, setRuleOpen] = useState(false);
+  const [ruleAcknowledged, setRuleAcknowledged] = useState(true);
+  const isOwner = (session?.user?.email || "").trim().toLowerCase() === OWNER_EMAIL;
+
+  useEffect(() => {
+    if (!supabase) { setAuthReady(true); return undefined; }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data?.session ?? null);
+      setAuthReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch { setNotice("Preglednik nije dopustio spremanje lokalne evidencije zadataka."); }
+  }, [tasks]);
+
+  const counts = useMemo(() => ({
+    total: tasks.length,
+    planned: tasks.filter(task => task.status === "plan").length,
+    approved: tasks.filter(task => task.status === "approved").length,
+    done: tasks.filter(task => task.status === "done").length
+  }), [tasks]);
+
+  async function createTask(event) {
+    event.preventDefault();
+    const clean = taskText.trim();
+    if (!clean || busy) return;
+    if (!ruleAcknowledged) { setError("Prije zadavanja zadatka potvrdi da Čuvar AI mora poštovati pravilnik."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const task = { id: Date.now().toString(36), title: clean.slice(0, 100), request: clean, status: "working", createdAt: new Date().toISOString(), plan: "", report: "" };
+    setTasks(current => [task, ...current]);
+    setTaskText("");
+    try {
+      const system = [
+        "Ti si Čuvar AI, razvojni i urednički suradnik portala PatriaSoul – Čuvari nasljeđa.",
+        "Odgovaraj na hrvatskom jeziku. Tvoj posao u ovom centru je analizirati zadatak i izraditi provediv plan rada, ne tvrditi da si već izmijenio repozitorij.",
+        "Obvezni pravilnik: " + RULES.map((rule, index) => (index + 1) + ". " + rule).join("\n"),
+        "Trenutačne mogućnosti: vidiš opis portala i popis postojećih modula. U ovom sučelju nemaš izravni pristup GitHub datotekama, Supabase bazi ni Cloudflare objavi. Ne izmišljaj pristup ni rezultate testova.",
+        "Za zadatak vrati: 1) razumijevanje cilja, 2) pregled područja koja treba provjeriti, 3) korake provedbe, 4) rizike i zaštitu postojećih funkcija, 5) testove prihvata, 6) što treba odobriti vlasnik. Budi konkretan i ne širi opseg bez potrebe."
+      ].join("\n\n");
+      const context = "Portal ima ove postojeće cjeline:\n" + AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n");
+      const reply = await puter.ai.chat([
+        { role: "system", content: system + "\n\n" + context },
+        { role: "user", content: clean }
+      ]);
+      const plan = getReplyText(reply);
+      setTasks(current => current.map(item => item.id === task.id ? { ...item, status: "plan", plan, updatedAt: new Date().toISOString() } : item));
+      setAiStatus("Puter AI odgovorio");
+      setSelectedTask({ ...task, status: "plan", plan });
+      setNotice("Čuvar AI izradio je plan. Nije mijenjao kod ni produkcijsku stranicu.");
+    } catch (err) {
+      setTasks(current => current.map(item => item.id === task.id ? { ...item, status: "error", report: err?.message || "Puter AI trenutačno nije dostupan." } : item));
+      setAiStatus("Nedostupan");
+      setError("Puter AI nije dovršio analizu zadatka. Provjeri Puter prijavu i pokušaj ponovno. " + (err?.message || ""));
+    } finally { setBusy(false); }
+  }
+
+  function updateTaskStatus(id, status) {
+    setTasks(current => current.map(item => item.id === id ? { ...item, status, updatedAt: new Date().toISOString() } : item));
+    setSelectedTask(current => current?.id === id ? { ...current, status } : current);
+  }
+  function deleteTask(id) {
+    if (!window.confirm("Ukloniti ovaj zadatak iz lokalne evidencije?")) return;
+    setTasks(current => current.filter(item => item.id !== id));
+    setSelectedTask(current => current?.id === id ? null : current);
+  }
+
+  if (!authReady) return <main className="cuvar-admin-loading">Provjeravam vlasnički pristup…</main>;
+  if (!isOwner) return <main className="cuvar-admin-denied"><LockKeyhole size={34}/><span>PATRiASOUL · SIGURNOST</span><h1>Pristup ograničen</h1><p>Čuvar AI upravljački centar dostupan je samo vlasniku portala.</p><a href="/administracija.html">Otvori postojeću administraciju</a><a href="/">Povratak na portal</a></main>;
+
+  const navigation = [
+    { id: "overview", label: "Pregled portala", icon: LayoutDashboard },
+    { id: "tasks", label: "Zadaci Čuvara AI", icon: ClipboardList },
+    { id: "portal", label: "Cijeli portal", icon: Globe2 },
+    { id: "rules", label: "Pravilnik AI-ja", icon: ScrollText },
+    { id: "activity", label: "Aktivnosti", icon: Activity }
+  ];
+  const NavIcon = navigation.find(item => item.id === tab)?.icon || LayoutDashboard;
+
+  return <main className="cuvar-admin">
+    <aside className="cuvar-sidebar">
+      <a className="cuvar-brand" href="/"><img src="/assets/images/1000000982.png" alt=""/><span><strong>PatriaSoul</strong><small>ČUVARI NASLJEĐA</small></span></a>
+      <div className="cuvar-agent-card"><span className="cuvar-agent-orb"><BrainCircuit size={22}/></span><div><strong>Čuvar AI</strong><small>PORTALNI SURADNIK</small></div><i className="cuvar-online-dot"/></div>
+      <nav className="cuvar-nav" aria-label="Upravljački izbornik">
+        <small>UPRAVLJANJE</small>
+        {navigation.map(item => { const Icon = item.icon; return <button key={item.id} className={tab === item.id ? "active" : ""} type="button" onClick={() => setTab(item.id)}><Icon size={17}/><span>{item.label}</span><ChevronRight size={14}/></button>; })}
+      </nav>
+      <div className="cuvar-sidebar-bottom"><ShieldCheck size={17}/><span>Vlasnički pristup<br/><strong>Sigurnosni način rada</strong></span></div>
+      <a className="cuvar-sidebar-back" href="/">← Natrag na portal</a>
+    </aside>
+    <section className="cuvar-main">
+      <header className="cuvar-topbar"><div><span className="cuvar-kicker">PATRiASOUL · UPRAVLJANJE PORTALOM</span><h1>{navigation.find(item => item.id === tab)?.label || "Pregled portala"}</h1></div><div className="cuvar-top-actions"><span className="cuvar-ai-status"><i/> {aiStatus}</span><a href="/administracija.html">Klasična administracija <ArrowUpRight size={14}/></a></div></header>
+      {error && <div className="cuvar-alert error" role="alert">{error}<button type="button" onClick={() => setError("")}><X size={15}/></button></div>}
+      {notice && <div className="cuvar-alert success" role="status"><CheckCircle2 size={16}/>{notice}<button type="button" onClick={() => setNotice("")}><X size={15}/></button></div>}
+
+      {tab === "overview" && <>
+        <section className="cuvar-welcome"><div><span className="cuvar-kicker">DIGITALNI SURADNIK PATRiASOULA</span><h2>Dobro došao u upravljački centar.</h2><p>Ovdje zadaješ ciljeve Čuvaru AI, pratiš njegove planove i nadzireš razvoj svih dijelova portala.</p></div><span className="cuvar-welcome-mark"><BrainCircuit size={54}/></span></section>
+        <div className="cuvar-stat-grid">
+          <article><span><Globe2 size={18}/></span><strong>{AREAS.length}</strong><small>Portalnih cjelina</small></article>
+          <article><span><ClipboardList size={18}/></span><strong>{counts.total}</strong><small>Ukupno zadataka</small></article>
+          <article><span><Clock3 size={18}/></span><strong>{counts.planned}</strong><small>Planova za pregled</small></article>
+          <article><span><CheckCircle2 size={18}/></span><strong>{counts.done}</strong><small>Označeno dovršenim</small></article>
+        </div>
+        <div className="cuvar-content-grid">
+          <section className="cuvar-panel cuvar-quick-task"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZADAJ POSAO</span><h2>Novi zadatak za Čuvara AI</h2></div><Sparkles size={20}/></div><form onSubmit={createTask}><textarea value={taskText} onChange={event => setTaskText(event.target.value)} rows={4} maxLength={3000} placeholder="Primjer: Pregledaj igru Spoji slova, pronađi nedostatke i predloži poboljšanja bez mijenjanja postojećih pravila."/><div><small>{taskText.length}/3000 znakova · Puter AI izrađuje plan</small><button type="submit" disabled={busy || !taskText.trim()}>{busy ? <RefreshCw className="cuvar-spin" size={16}/> : <Send size={16}/>} {busy ? "Analiziram zadatak…" : "Pošalji Čuvaru AI"}</button></div></form><label className="cuvar-rule-check"><input type="checkbox" checked={ruleAcknowledged} onChange={event => setRuleAcknowledged(event.target.checked)}/> Čuvar AI mora poštovati trajni pravilnik pri ovom zadatku.</label></section>
+          <section className="cuvar-panel cuvar-task-summary"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">RADNI TOK</span><h2>Pregled zadataka</h2></div><button type="button" onClick={() => setTab("tasks")}>Svi zadaci <ChevronRight size={15}/></button></div>{tasks.slice(0,4).length ? tasks.slice(0,4).map(task => <button className="cuvar-task-row" key={task.id} type="button" onClick={() => { setSelectedTask(task); setTab("tasks"); }}><span className="cuvar-task-icon"><FileText size={16}/></span><span><strong>{task.title}</strong><small>{formatDate(task.createdAt)}</small></span><em className={"status-" + task.status}>{task.status === "plan" ? "Plan spreman" : task.status === "error" ? "Greška" : task.status === "done" ? "Dovršeno" : task.status === "approved" ? "Odobreno" : "U tijeku"}</em></button>) : <p className="cuvar-empty">Još nema zadataka. Zadaj prvi posao Čuvaru AI.</p>}</section>
+        </div>
+        <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KARTE PORTALA</span><h2>Područja koja nadziremo</h2></div><button type="button" onClick={() => setTab("portal")}>Cijeli portal <ChevronRight size={15}/></button></div><div className="cuvar-area-grid">{AREAS.slice(0,4).map(area => { const Icon = area.icon; return <a className="cuvar-area-card" key={area.title} href={area.href}><span><Icon size={19}/></span><strong>{area.title}</strong><small>{area.desc}</small><em>{area.status}<ArrowUpRight size={13}/></em></a>; })}</div></section>
+      </>}
+
+      {tab === "tasks" && <div className="cuvar-content-grid task-view"><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZADATAK I PLAN</span><h2>{selectedTask?.title || "Svi zadaci"}</h2></div><ClipboardList size={20}/></div>{selectedTask ? <><div className="cuvar-task-meta"><span>{formatDate(selectedTask.createdAt)}</span><em className={"status-" + selectedTask.status}>{selectedTask.status === "plan" ? "Plan spreman" : selectedTask.status === "error" ? "Greška" : selectedTask.status === "done" ? "Dovršeno" : selectedTask.status === "approved" ? "Odobreno" : "U tijeku"}</em></div><p className="cuvar-request"><strong>Izvorna uputa:</strong><br/>{selectedTask.request}</p>{selectedTask.plan && <div className="cuvar-ai-plan"><h3><Sparkles size={16}/> Plan Čuvara AI</h3><pre>{selectedTask.plan}</pre></div>}{selectedTask.report && <p className="cuvar-empty">{selectedTask.report}</p>}<div className="cuvar-task-actions"><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "approved")}>Odobri plan</button><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "done")}>Označi dovršenim</button><button className="muted" type="button" onClick={() => setSelectedTask(null)}>Zatvori detalje</button></div></> : <p className="cuvar-empty">Odaberi zadatak s popisa da vidiš plan i promijeniš njegov status.</p>}</section><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">EVIDENCIJA</span><h2>Radni red</h2></div><span>{tasks.length}</span></div>{tasks.length ? tasks.map(task => <div className="cuvar-task-list-item" key={task.id}><button type="button" onClick={() => setSelectedTask(task)}><strong>{task.title}</strong><small>{formatDate(task.createdAt)}</small></button><button className="cuvar-remove-task" type="button" aria-label="Ukloni zadatak" onClick={() => deleteTask(task.id)}><X size={14}/></button></div>) : <p className="cuvar-empty">Evidencija je prazna.</p>}</section></div>}
+
+      {tab === "portal" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KARTA SUSTAVA</span><h2>Sve cjeline PatriaSoula</h2><p>Pregled postojećih dijelova portala i izravni ulazi. Ovdje zasad nema automatskog uređivanja podataka.</p></div><Globe2 size={22}/></div><div className="cuvar-area-grid full">{AREAS.map(area => { const Icon = area.icon; return <a className="cuvar-area-card" key={area.title} href={area.href}><span><Icon size={19}/></span><strong>{area.title}</strong><small>{area.desc}</small><em>{area.group} · {area.status}<ArrowUpRight size={13}/></em></a>; })}</div><div className="cuvar-link-row"><a href="/administracija.html">Otvori administratorske alate zajednice <ArrowUpRight size={14}/></a><a href="/ai-centar.html">Otvori postojeći Puter AI centar <ArrowUpRight size={14}/></a></div></section>}
+
+      {tab === "rules" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">TRAJNA TEMELJNA PRAVILA</span><h2>Pravilnik Čuvara AI</h2><p>Pravila se uključuju u svaku analizu zadatka. Ovo je početna verzija pravilnika u aplikaciji.</p></div><ShieldCheck size={22}/></div><ol className="cuvar-rules-list">{RULES.map((rule,index) => <li key={index}><span>{String(index+1).padStart(2,"0")}</span>{rule}</li>)}</ol><div className="cuvar-rule-note"><LockKeyhole size={17}/><p>Pravilnik je trenutno ugrađen u aplikaciju kao početna verzija. Promjene pravilnika u budućnosti moraju biti verzionirane i odobrene od vlasnika. Sam tekst pravilnika nije zamjena za tehničke dozvole i sigurnosne kontrole.</p></div></section>}
+
+      {tab === "activity" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZAPIS RADA</span><h2>Aktivnosti Čuvara AI</h2><p>Ovaj popis prikazuje lokalno spremljene zadatke na ovom uređaju.</p></div><Activity size={22}/></div>{tasks.length ? <div className="cuvar-activity-list">{tasks.map(task => <article key={task.id}><span><Clock3 size={16}/></span><div><strong>{task.title}</strong><small>{formatDate(task.createdAt)} · {task.status}</small></div></article>)}</div> : <p className="cuvar-empty">Još nema zabilježenih aktivnosti.</p>}</section>}
+      <footer className="cuvar-footer"><span>PatriaSoul · Čuvari nasljeđa</span><span>Čuvar AI · Upravljački centar · Verzija 0.1</span></footer>
+    </section>
+  </main>;
+}

@@ -7,6 +7,7 @@ const Forum = lazy(() => import("./Forum.jsx"));
 const Pages = lazy(() => import("./Pages.jsx"));
 const Events = lazy(() => import("./Events.jsx"));
 const AICenter = lazy(() => import("./AICenter.jsx"));
+const CuvarAIAdmin = lazy(() => import("./CuvarAIAdmin.jsx"));
 const HrvatskaPamti = lazy(() => import("./HrvatskaPamti.jsx"));
 const HrvatskaPamtiMjesto = lazy(() => import("./HrvatskaPamtiMjesto.jsx"));
 const HrvatskaPamtiGrobnice = lazy(() => import("./HrvatskaPamtiGrobnice.jsx"));
@@ -30,6 +31,8 @@ const Screen = route === "/kako-oprostiti-kako-zaboraviti.html"
   ? HrvatskiVal
   : route === "/ai-centar.html"
   ? AICenter
+  : route === "/cuvar-ai.html"
+  ? CuvarAIAdmin
   : route === "/administracija.html"
   ? Admin
   : route === "/forum.html"
