@@ -26,6 +26,36 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/cuvar-ai/github") {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Dopuštena je samo GET metoda." }, { status: 405, headers: { Allow: "GET" } });
+      }
+      const headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "PatriaSoul-CuvarAI" };
+      const api = async (path) => {
+        const response = await fetch("https://api.github.com" + path, { headers });
+        if (!response.ok) throw new Error("GitHub API HTTP " + response.status);
+        return response.json();
+      };
+      try {
+        const [repository, commits, runs] = await Promise.all([
+          api("/repos/cn-dom/cuvari-nasljeda"),
+          api("/repos/cn-dom/cuvari-nasljeda/commits?sha=main&per_page=1"),
+          api("/repos/cn-dom/cuvari-nasljeda/actions/runs?branch=main&per_page=5")
+        ]);
+        const latest = Array.isArray(commits) ? commits[0] : null;
+        const workflows = Array.isArray(runs?.workflow_runs) ? runs.workflow_runs : [];
+        return Response.json({
+          connected: true, repository: repository.full_name, defaultBranch: repository.default_branch,
+          private: repository.private, openIssues: repository.open_issues_count, stars: repository.stargazers_count,
+          latestCommit: latest ? { sha: latest.sha, message: String(latest.commit?.message || "").split("\n")[0].slice(0, 180), date: latest.commit?.committer?.date || latest.commit?.author?.date || null, url: latest.html_url } : null,
+          workflows: workflows.map(run => ({ name: run.name, status: run.status, conclusion: run.conclusion, updatedAt: run.updated_at, url: run.html_url })),
+          checkedAt: new Date().toISOString()
+        }, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+      } catch {
+        return Response.json({ connected: false, error: "GitHub trenutačno nije dostupan. Pokušaj ponovno kasnije." }, { status: 502, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+      }
+    }
+
     if (url.pathname === "/api/saint") {
       if (request.method !== "GET") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
