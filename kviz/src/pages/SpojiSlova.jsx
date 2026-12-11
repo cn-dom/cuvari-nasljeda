@@ -140,7 +140,7 @@ export default function SpojiSlova({ onBack }) {
       <p className="mt-2 text-sm text-white/60">Riječ {round + 1} od {WORDS.length} · Razina težine: {item.difficulty}</p>
       <div className="mt-3 flex justify-center gap-5 text-xs font-bold text-white/65"><span className="inline-flex items-center gap-1"><Trophy className="h-4 w-4 text-amber-200"/> {points} bodova</span><span>{item.word.length} slova u krugu</span></div>
       <div className="mx-auto mt-3 flex max-w-xs items-center justify-between gap-3 text-xs font-bold text-amber-100">
-        <span>Točni odgovori: {correctAnswers}/10</span>
+        <span>Do sljedećeg bonusa: {10 - (correctAnswers % 10)}/10</span>
         <span>Čuvarov bonus: {guardianBonuses}</span>
       </div>
       <div className="mx-auto mt-2 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200 transition-all" style={{ width: ((round + (solved ? 1 : 0)) / WORDS.length * 100) + "%" }}/></div>
