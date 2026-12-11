@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Lightbulb, RotateCcw, Shuffle, Trophy } from "lucide-react";
 
 const WORDS = [
@@ -29,6 +29,12 @@ export default function SpojiSlova({ onBack }) {
   const [solved, setSolved] = useState(false);
   const [message, setMessage] = useState("Poveži sva slova pravilnim redoslijedom i otkrij riječ.");
   const [points, setPoints] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(() => {
+    try { return Number(window.localStorage.getItem("patriasoul-spoji-correct") || 0); } catch { return 0; }
+  });
+  const [guardianBonuses, setGuardianBonuses] = useState(() => {
+    try { return Number(window.localStorage.getItem("patriasoul-cuvarov-bonus") || 0); } catch { return 0; }
+  });
   const [hint, setHint] = useState(false);
   const [shuffleKey, setShuffleKey] = useState(0);
   const pointerActive = useRef(false);
@@ -37,7 +43,7 @@ export default function SpojiSlova({ onBack }) {
   const item = WORDS[round];
   const letters = useMemo(() => shuffle([...item.word]), [item, shuffleKey]);
   const currentWord = selected.map(index => letters[index]).join("");
-  const isComplete = round === WORDS.length - 1 && solved;
+  const isComplete = round === WORDS.length - 1 && solved;\n\n  useEffect(() => {\n    try {\n      window.localStorage.setItem("patriasoul-spoji-correct", String(correctAnswers));\n      window.localStorage.setItem("patriasoul-cuvarov-bonus", String(guardianBonuses));\n    } catch {}\n  }, [correctAnswers, guardianBonuses]);
 
   const choose = index => {
     if (!pointerActive.current || selectedRef.current.includes(index) || solved) return;
@@ -125,7 +131,11 @@ export default function SpojiSlova({ onBack }) {
       <h2 className="mt-1 text-3xl font-black sm:text-4xl">Otkrij riječ</h2>
       <p className="mt-2 text-sm text-white/60">Riječ {round + 1} od {WORDS.length} · Razina težine: {item.difficulty}</p>
       <div className="mt-3 flex justify-center gap-5 text-xs font-bold text-white/65"><span className="inline-flex items-center gap-1"><Trophy className="h-4 w-4 text-amber-200"/> {points} bodova</span><span>{item.word.length} slova u krugu</span></div>
-      <div className="mx-auto mt-3 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200 transition-all" style={{ width: ((round + (solved ? 1 : 0)) / WORDS.length * 100) + "%" }}/></div>
+      <div className="mx-auto mt-3 flex max-w-xs items-center justify-between gap-3 text-xs font-bold text-amber-100">
+        <span>Točni odgovori: {correctAnswers}/10</span>
+        <span>Čuvarov bonus: {guardianBonuses}</span>
+      </div>
+      <div className="mx-auto mt-2 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-amber-200 transition-all" style={{ width: ((round + (solved ? 1 : 0)) / WORDS.length * 100) + "%" }}/></div>
     </header>
 
     <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-amber-200/20 bg-[#061321]/65 p-4 text-center">
@@ -153,7 +163,7 @@ export default function SpojiSlova({ onBack }) {
     {hint && !solved && <p className="mt-3 text-center text-xs text-amber-100/70">Mali trag: riječ počinje slovom {item.word[0]}.</p>}
     <p role="status" aria-live="polite" className="mt-4 min-h-10 text-center text-sm font-semibold text-amber-100">{message}</p>
     <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" onClick={revealHint} disabled={solved || hint} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-bold text-white/80 disabled:opacity-40"><Lightbulb className="h-4 w-4"/> Pomoć</button>
+      <button type="button" onClick={revealHint} disabled={solved || hint || guardianBonuses < 1} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-amber-200/30 px-3 text-sm font-bold text-amber-100 disabled:opacity-40"><Lightbulb className="h-4 w-4"/> Iskoristi Čuvarov bonus ({guardianBonuses})</button>
       <button type="button" onClick={() => { resetSelection(); setMessage("Kreni ponovno!"); }} disabled={solved} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-bold text-white/80 disabled:opacity-40"><RotateCcw className="h-4 w-4"/> Ponovi</button>
       {solved && <button type="button" onClick={next} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-black text-slate-950">{isComplete ? "Igraj ponovno" : "Sljedeća riječ"} <ArrowRight className="h-4 w-4"/></button>}
     </div>
