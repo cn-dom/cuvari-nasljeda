@@ -15,22 +15,34 @@ const PUZZLES = [
     title: "Gradovi i baština",
     words: [
       { word: "SINJ", clue: "Grad u kojem se održava viteška igra Alka.", row: 2, col: 1, dir: "across" },
-      { word: "SAVA", clue: "Rijeka koja protječe kroz Zagreb.", row: 2, col: 2, dir: "down" },
-      { word: "JADRAN", clue: "More uz hrvatsku obalu.", row: 1, col: 4, dir: "down" }
+      { word: "SAVA", clue: "Rijeka koja protječe kroz Zagreb.", row: 2, col: 1, dir: "down" },
+      { word: "NIN", clue: "Povijesni kraljevski grad u blizini Zadra.", row: 2, col: 3, dir: "down" },
+      { word: "JUG", clue: "Strana svijeta suprotna sjeveru.", row: 2, col: 4, dir: "down" }
     ]
   },
   {
     title: "Tradicija i nasljeđe",
     words: [
       { word: "ALKA", clue: "Viteško natjecanje koje se održava u Sinju.", row: 2, col: 1, dir: "across" },
-      { word: "KAMEN", clue: "Prirodni materijal od kojeg su građeni brojni hrvatski spomenici.", row: 0, col: 2, dir: "down" },
-      { word: "MORE", clue: "Jadranska vodena površina.", row: 2, col: 3, dir: "down" }
+      { word: "ANĐEO", clue: "Nebesko biće u kršćanskoj predaji.", row: 2, col: 1, dir: "down" },
+      { word: "LIPA", clue: "Mirisno stablo čiji se cvijet koristi za čaj.", row: 2, col: 2, dir: "down" },
+      { word: "KRALJ", clue: "Vladar kraljevstva.", row: 2, col: 3, dir: "down" },
+      { word: "ADVENT", clue: "Vrijeme priprave za Božić.", row: 2, col: 4, dir: "down" }
     ]
   }
 ];
 
 const normalize = (value) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("hr").replace(/Đ/g, "D");
 const shuffle = (items) => [...items].sort(() => Math.random() - 0.5);
+function makeLetterPool(words) {
+  const maxCounts = new Map();
+  words.forEach(({ word }) => {
+    const counts = new Map();
+    [...word].forEach(letter => counts.set(letter, (counts.get(letter) || 0) + 1));
+    counts.forEach((count, letter) => maxCounts.set(letter, Math.max(maxCounts.get(letter) || 0, count)));
+  });
+  return shuffle([...maxCounts].flatMap(([letter, count]) => Array(count).fill(letter)));
+}
 
 function makeBoard(words) {
   const cells = new Map();
@@ -61,7 +73,7 @@ export default function SpojiSlova({ onBack }) {
   const pointerActive = useRef(false);
   const puzzle = PUZZLES[level % PUZZLES.length];
   const board = useMemo(() => makeBoard(puzzle.words), [puzzle]);
-  const letterPool = useMemo(() => shuffle([...puzzle.words.flatMap(item => [...item.word])]), [puzzle, shuffleKey]);
+  const letterPool = useMemo(() => makeLetterPool(puzzle.words), [puzzle, shuffleKey]);
   const currentWord = selected.map(index => letterPool[index]).join("");
   const complete = found.length === puzzle.words.length;
 
