@@ -71,6 +71,8 @@ export default function SpojiSlova({ onBack }) {
   const [hint, setHint] = useState(false);
   const [shuffleKey, setShuffleKey] = useState(0);
   const pointerActive = useRef(false);
+  const selectedRef = useRef([]);
+  const wheelRef = useRef(null);
   const puzzle = PUZZLES[level % PUZZLES.length];
   const board = useMemo(() => makeBoard(puzzle.words), [puzzle]);
   const letterPool = useMemo(() => makeLetterPool(puzzle.words), [puzzle, shuffleKey]);
@@ -78,31 +80,57 @@ export default function SpojiSlova({ onBack }) {
   const complete = found.length === puzzle.words.length;
 
   const choose = (index) => {
-    if (!pointerActive.current || selected.includes(index)) return;
-    setSelected(previous => [...previous, index]);
+    if (!pointerActive.current || selectedRef.current.includes(index)) return;
+    const nextSelection = [...selectedRef.current, index];
+    selectedRef.current = nextSelection;
+    setSelected(nextSelection);
   };
-  const start = (index) => {
+  const start = (index, event) => {
     if (complete) return;
+    event.preventDefault();
     pointerActive.current = true;
+    selectedRef.current = [index];
     setSelected([index]);
+    if (wheelRef.current?.setPointerCapture) {
+      try { wheelRef.current.setPointerCapture(event.pointerId); } catch {}
+    }
+  };
+  const moveAcrossWheel = (event) => {
+    if (!pointerActive.current || !wheelRef.current) return;
+    const rect = wheelRef.current.getBoundingClientRect();
+    const x = event.clientX - rect.left - rect.width / 2;
+    const y = event.clientY - rect.top - rect.height / 2;
+    const radius = Math.min(91, rect.width * 0.36);
+    let nearest = -1;
+    let nearestDistance = Infinity;
+    letterPool.forEach((_, index) => {
+      const angle = (Math.PI * 2 * index / letterPool.length) - Math.PI / 2;
+      const dx = x - Math.cos(angle) * radius;
+      const dy = y - Math.sin(angle) * radius;
+      const distance = Math.hypot(dx, dy);
+      if (distance < nearestDistance) { nearestDistance = distance; nearest = index; }
+    });
+    if (nearest >= 0 && nearestDistance <= 27) choose(nearest);
   };
   const finish = () => {
     if (!pointerActive.current) return;
     pointerActive.current = false;
-    const answer = normalize(currentWord);
+    const answer = normalize(selectedRef.current.map(index => letterPool[index]).join(""));
     const match = puzzle.words.findIndex((entry, index) => normalize(entry.word) === answer && !found.includes(index));
     if (match >= 0) {
       setFound(previous => [...previous, match]);
       setPoints(value => value + puzzle.words[match].word.length * 10);
       setMessage("Odlično! Pronašao/la si riječ: " + puzzle.words[match].word + ".");
-    } else if (currentWord.length > 1) {
+    } else if (selectedRef.current.length > 1) {
       setMessage("Ta riječ nije u križaljci. Pokušaj ponovno.");
     }
+    selectedRef.current = [];
     setSelected([]);
   };
   const next = () => {
     setLevel(value => value + 1);
     setFound([]);
+    selectedRef.current = [];
     setSelected([]);
     setHint(false);
     setMessage("Nova križaljka čeka. Poveži slova!");
@@ -141,13 +169,13 @@ export default function SpojiSlova({ onBack }) {
     </div>
 
     <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.045] p-3 sm:p-4">
-      <div className="mb-2 flex items-center justify-between"><p className="text-xs font-black tracking-widest text-amber-200">POVEŽI SLOVA</p><button type="button" onClick={() => { setSelected([]); setShuffleKey(value => value + 1); }} className="inline-flex items-center gap-1 text-xs font-bold text-white/55"><Shuffle className="h-3.5 w-3.5"/> Promiješaj</button></div>
-      <div className="relative mx-auto h-64 w-64 max-w-full select-none rounded-full border border-amber-200/10 bg-[radial-gradient(circle,#173b59_0%,#0a1c2d_68%,#071426_100%)]" style={{ touchAction: "none" }} onPointerUp={finish} onPointerCancel={finish} onPointerLeave={finish}>
+      <div className="mb-2 flex items-center justify-between"><p className="text-xs font-black tracking-widest text-amber-200">POVEŽI SLOVA</p><button type="button" onClick={() => { selectedRef.current = []; setSelected([]); setShuffleKey(value => value + 1); }} className="inline-flex items-center gap-1 text-xs font-bold text-white/55"><Shuffle className="h-3.5 w-3.5"/> Promiješaj</button></div>
+      <div ref={wheelRef} className="relative mx-auto h-64 w-64 max-w-full select-none rounded-full border border-amber-200/10 bg-[radial-gradient(circle,#173b59_0%,#0a1c2d_68%,#071426_100%)]" style={{ touchAction: "none" }} onPointerMove={moveAcrossWheel} onPointerUp={finish} onPointerCancel={finish}>
         {letterPool.map((letter, index) => {
           const angle = (Math.PI * 2 * index / letterPool.length) - Math.PI / 2;
           const radius = 91;
           const active = selected.includes(index);
-          return <button key={index} type="button" onPointerDown={event => { event.preventDefault(); start(index); }} onPointerEnter={() => choose(index)} onClick={event => event.preventDefault()} className={`absolute grid h-10 w-10 place-items-center rounded-full border-2 text-base font-black shadow-lg ${active ? "border-emerald-200 bg-emerald-500 text-white" : "border-amber-200/60 bg-gradient-to-b from-[#315b7b] to-[#102a43] text-white"}`} style={{ left: `calc(50% + ${Math.cos(angle) * radius}px)`, top: `calc(50% + ${Math.sin(angle) * radius}px)`, transform: "translate(-50%, -50%)" }}>{letter}</button>;
+          return <button key={index} type="button" onPointerDown={event => start(index, event)} onClick={event => event.preventDefault()} className={`absolute grid h-10 w-10 place-items-center rounded-full border-2 text-base font-black shadow-lg ${active ? "border-emerald-200 bg-emerald-500 text-white" : "border-amber-200/60 bg-gradient-to-b from-[#315b7b] to-[#102a43] text-white"}`} style={{ left: `calc(50% + ${Math.cos(angle) * radius}px)`, top: `calc(50% + ${Math.sin(angle) * radius}px)`, transform: "translate(-50%, -50%)" }}>{letter}</button>;
         })}
         <div className="pointer-events-none absolute inset-0 grid place-items-center px-16 text-center"><span className="text-xs font-black tracking-widest text-amber-100/70">{currentWord || "SPOJI"}</span></div>
       </div>
@@ -161,7 +189,7 @@ export default function SpojiSlova({ onBack }) {
     <p role="status" aria-live="polite" className="mt-4 min-h-10 text-center text-sm font-semibold text-amber-100">{message}</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" onClick={revealHint} disabled={complete} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-bold text-white/80 disabled:opacity-40"><Lightbulb className="h-4 w-4"/> Pomoć</button>
-      <button type="button" onClick={() => { setFound([]); setSelected([]); setMessage("Kreni ponovno!"); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-bold text-white/80"><RotateCcw className="h-4 w-4"/> Ponovi</button>
+      <button type="button" onClick={() => { setFound([]); selectedRef.current = []; setSelected([]); setMessage("Kreni ponovno!"); }} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 px-3 text-sm font-bold text-white/80"><RotateCcw className="h-4 w-4"/> Ponovi</button>
       {complete && <button type="button" onClick={next} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-200 px-3 text-sm font-black text-slate-950">Sljedeća razina <ArrowRight className="h-4 w-4"/></button>}
     </div>
   </Frame>;
