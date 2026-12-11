@@ -86,7 +86,14 @@ export default function SpojiSlova({ onBack }) {
     if (answer === normalize(item.word)) {
       setSolved(true);
       setPoints(value => value + item.word.length * 10);
-      setMessage("Točno! Bravo! Riječ je: " + item.word + ".");
+      const totalCorrect = correctAnswers + 1;
+      setCorrectAnswers(totalCorrect);
+      if (totalCorrect % 10 === 0) {
+        setGuardianBonuses(bonuses => bonuses + 1);
+        setMessage("Točno! Osvojio si Čuvarov bonus! Sada imaš dodatnu pomoć.");
+      } else {
+        setMessage("Točno! Bravo! Riječ je: " + item.word + ".");
+      }
     } else if (selectedRef.current.length) {
       setMessage("Nije točan redoslijed. Pokušaj ponovno!");
     }
@@ -115,9 +122,10 @@ export default function SpojiSlova({ onBack }) {
   };
 
   const revealHint = () => {
-    if (solved) return;
+    if (solved || hint || guardianBonuses < 1) return;
+    setGuardianBonuses(value => value - 1);
     setHint(true);
-    setMessage("Pomoć: prvo slovo je " + item.word[0] + ".");
+    setMessage("Čuvarov bonus iskorišten! Otkriveno je prvo slovo: " + item.word[0] + ".");
   };
 
   return <Frame>
