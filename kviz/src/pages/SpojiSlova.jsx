@@ -43,7 +43,14 @@ export default function SpojiSlova({ onBack }) {
   const item = WORDS[round];
   const letters = useMemo(() => shuffle([...item.word]), [item, shuffleKey]);
   const currentWord = selected.map(index => letters[index]).join("");
-  const isComplete = round === WORDS.length - 1 && solved;\n\n  useEffect(() => {\n    try {\n      window.localStorage.setItem("patriasoul-spoji-correct", String(correctAnswers));\n      window.localStorage.setItem("patriasoul-cuvarov-bonus", String(guardianBonuses));\n    } catch {}\n  }, [correctAnswers, guardianBonuses]);
+  const isComplete = round === WORDS.length - 1 && solved;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("patriasoul-spoji-correct", String(correctAnswers));
+      window.localStorage.setItem("patriasoul-cuvarov-bonus", String(guardianBonuses));
+    } catch {}
+  }, [correctAnswers, guardianBonuses]);
 
   const choose = index => {
     if (!pointerActive.current || selectedRef.current.includes(index) || solved) return;
