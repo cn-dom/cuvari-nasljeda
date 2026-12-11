@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { puter } from "@heyputer/puter.js";
 import { supabase } from "./lib/supabase.js";
 import {
-  Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
+  Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight, Github,
   CircleHelp, ClipboardList, Clock3, Code2, FileText, Flag, Gauge, Globe2,
   LayoutDashboard, LockKeyhole, MessageSquare, Music2, Play, Plus, RefreshCw,
   ScrollText, Send, ShieldCheck, Sparkles, Users, X
@@ -66,6 +66,9 @@ export default function CuvarAIAdmin() {
   const [selectedTask, setSelectedTask] = useState(null);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [ruleAcknowledged, setRuleAcknowledged] = useState(true);
+  const [githubData, setGithubData] = useState(null);
+  const [githubLoading, setGithubLoading] = useState(false);
+  const [githubError, setGithubError] = useState("");
   const isOwner = (session?.user?.email || "").trim().toLowerCase() === OWNER_EMAIL;
 
   useEffect(() => {
@@ -77,6 +80,24 @@ export default function CuvarAIAdmin() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (tab !== "github" || githubData || githubLoading) return;
+    refreshGithub();
+  }, [tab]);
+
+  async function refreshGithub() {
+    setGithubLoading(true);
+    setGithubError("");
+    try {
+      const response = await fetch("/api/cuvar-ai/github", { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (!response.ok || !data.connected) throw new Error(data.error || "GitHub nije dostupan.");
+      setGithubData(data);
+    } catch (err) {
+      setGithubError(err?.message || "Nije moguće dohvatiti GitHub podatke.");
+    } finally { setGithubLoading(false); }
+  }
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch { setNotice("Preglednik nije dopustio spremanje lokalne evidencije zadataka."); }
@@ -153,7 +174,8 @@ export default function CuvarAIAdmin() {
     { id: "tasks", label: "Zadaci Čuvara AI", icon: ClipboardList },
     { id: "portal", label: "Cijeli portal", icon: Globe2 },
     { id: "rules", label: "Pravilnik AI-ja", icon: ScrollText },
-    { id: "activity", label: "Aktivnosti", icon: Activity }
+    { id: "activity", label: "Aktivnosti", icon: Activity },
+    { id: "github", label: "GitHub razvoj", icon: Github }
   ];
   const NavIcon = navigation.find(item => item.id === tab)?.icon || LayoutDashboard;
 
@@ -193,6 +215,26 @@ export default function CuvarAIAdmin() {
       {tab === "portal" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KARTA SUSTAVA</span><h2>Sve cjeline PatriaSoula</h2><p>Pregled postojećih dijelova portala i izravni ulazi. Ovdje zasad nema automatskog uređivanja podataka.</p></div><Globe2 size={22}/></div><div className="cuvar-area-grid full">{AREAS.map(area => { const Icon = area.icon; return <a className="cuvar-area-card" key={area.title} href={area.href}><span><Icon size={19}/></span><strong>{area.title}</strong><small>{area.desc}</small><em>{area.group} · {area.status}<ArrowUpRight size={13}/></em></a>; })}</div><div className="cuvar-link-row"><a href="/administracija.html">Otvori administratorske alate zajednice <ArrowUpRight size={14}/></a><a href="/ai-centar.html">Otvori postojeći Puter AI centar <ArrowUpRight size={14}/></a></div></section>}
 
       {tab === "rules" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">TRAJNA TEMELJNA PRAVILA</span><h2>Pravilnik Čuvara AI</h2><p>Pravila se uključuju u svaku analizu zadatka. Ovo je početna verzija pravilnika u aplikaciji.</p></div><ShieldCheck size={22}/></div><ol className="cuvar-rules-list">{RULES.map((rule,index) => <li key={index}><span>{String(index+1).padStart(2,"0")}</span>{rule}</li>)}</ol><div className="cuvar-rule-note"><LockKeyhole size={17}/><p>Pravilnik je trenutno ugrađen u aplikaciju kao početna verzija. Promjene pravilnika u budućnosti moraju biti verzionirane i odobrene od vlasnika. Sam tekst pravilnika nije zamjena za tehničke dozvole i sigurnosne kontrole.</p></div></section>}
+
+      {tab === "github" && <section className="cuvar-panel">
+        <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">RAZVOJ I VERZIONIRANJE</span><h2>GitHub · Čuvari nasljeđa</h2><p>Živi pregled glavne grane, zadnjeg commita i automatskih provjera repozitorija.</p></div><Github size={24}/></div>
+        <div className="cuvar-github-toolbar"><span className={githubData ? "cuvar-github-connected" : "cuvar-github-pending"}><i/>{githubData ? "Repozitorij dostupan" : githubLoading ? "Povezivanje…" : "Čeka provjeru"}</span><button type="button" onClick={() => { setGithubData(null); refreshGithub(); }} disabled={githubLoading}><RefreshCw size={14}/> Osvježi podatke</button></div>
+        {githubError && <p className="cuvar-empty" role="alert">{githubError}</p>}
+        {githubLoading && !githubData && <p className="cuvar-empty">Dohvaćam stvarno stanje repozitorija s GitHuba…</p>}
+        {githubData && <>
+          <div className="cuvar-github-stats">
+            <article><small>REPOZITORIJ</small><strong>{githubData.repository}</strong></article>
+            <article><small>GLAVNA GRANA</small><strong>{githubData.defaultBranch}</strong></article>
+            <article><small>OTVORENI ISSUES</small><strong>{githubData.openIssues}</strong></article>
+          </div>
+          <div className="cuvar-github-commit"><span className="cuvar-kicker">POSLJEDNJI COMMIT NA MAIN</span><strong>{githubData.latestCommit?.message || "Nema dostupnog commita"}</strong><small>{githubData.latestCommit?.sha?.slice(0, 12)} · {githubData.latestCommit?.date ? formatDate(githubData.latestCommit.date) : "—"}</small>{githubData.latestCommit?.url && <a href={githubData.latestCommit.url} target="_blank" rel="noreferrer">Otvori commit <ArrowUpRight size={13}/></a>}</div>
+          <div className="cuvar-github-runs"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">AUTOMATSKA KONTROLA</span><h2>Posljednje GitHub provjere</h2></div></div>
+            {githubData.workflows.length ? githubData.workflows.map((run,index) => <a className="cuvar-github-run" key={run.url || index} href={run.url} target="_blank" rel="noreferrer"><span><strong>{run.name}</strong><small>{formatDate(run.updatedAt)}</small></span><em className={run.conclusion === "success" ? "status-done" : run.conclusion === "failure" ? "status-error" : "status-working"}>{run.status === "in_progress" ? "U tijeku" : run.conclusion === "success" ? "Uspješno" : run.conclusion === "failure" ? "Neuspješno" : run.status}</em><ArrowUpRight size={14}/></a>) : <p className="cuvar-empty">Nema zabilježenih workflow pokretanja.</p>}
+          </div>
+          <p className="cuvar-github-note"><ShieldCheck size={16}/> Ovaj prvi korak daje stvarni pregled repozitorija i CI provjera. Pisanje koda, otvaranje grana i Pull Requestova uključit ćemo kroz zaseban, vlasnički autentificiran API s ograničenim GitHub ovlastima. Glavna grana neće se uređivati izravno.</p>
+          <small className="cuvar-github-checked">Zadnja provjera: {formatDate(githubData.checkedAt)}</small>
+        </>}
+      </section>}
 
       {tab === "activity" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZAPIS RADA</span><h2>Aktivnosti Čuvara AI</h2><p>Ovaj popis prikazuje lokalno spremljene zadatke na ovom uređaju.</p></div><Activity size={22}/></div>{tasks.length ? <div className="cuvar-activity-list">{tasks.map(task => <article key={task.id}><span><Clock3 size={16}/></span><div><strong>{task.title}</strong><small>{formatDate(task.createdAt)} · {task.status}</small></div></article>)}</div> : <p className="cuvar-empty">Još nema zabilježenih aktivnosti.</p>}</section>}
       <footer className="cuvar-footer"><span>PatriaSoul · Čuvari nasljeđa</span><span>Čuvar AI · Upravljački centar · Verzija 0.1</span></footer>
