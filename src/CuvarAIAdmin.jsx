@@ -88,6 +88,18 @@ export default function CuvarAIAdmin() {
     approved: tasks.filter(task => task.status === "approved").length,
     done: tasks.filter(task => task.status === "done").length
   }), [tasks]);
+  const weeklyActivity = useMemo(() => Array.from({ length: 7 }, (_, index) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (6 - index));
+    const next = new Date(day);
+    next.setDate(next.getDate() + 1);
+    return { label: day.toLocaleDateString("hr-HR", { weekday: "short" }), value: tasks.filter(task => {
+      const created = new Date(task.createdAt);
+      return created >= day && created < next;
+    }).length };
+  }), [tasks]);
+  const activityMax = Math.max(1, ...weeklyActivity.map(day => day.value));
 
   async function createTask(event) {
     event.preventDefault();
@@ -157,12 +169,12 @@ export default function CuvarAIAdmin() {
       <a className="cuvar-sidebar-back" href="/">← Natrag na portal</a>
     </aside>
     <section className="cuvar-main">
-      <header className="cuvar-topbar"><div><span className="cuvar-kicker">PATRiASOUL · UPRAVLJANJE PORTALOM</span><h1>{navigation.find(item => item.id === tab)?.label || "Pregled portala"}</h1></div><div className="cuvar-top-actions"><span className="cuvar-ai-status"><i/> {aiStatus}</span><a href="/administracija.html">Klasična administracija <ArrowUpRight size={14}/></a></div></header>
+      <header className="cuvar-topbar"><div className="cuvar-top-title"><span className="cuvar-kicker">PATRiASOUL / EXECUTIVE OVERVIEW</span><h1>{navigation.find(item => item.id === tab)?.label || "Pregled portala"}</h1></div><div className="cuvar-top-actions"><span className="cuvar-search"><CircleHelp size={15}/> Upravljački centar <kbd>⌘ K</kbd></span><span className="cuvar-ai-status"><i/> {aiStatus}</span><a href="/administracija.html">Administracija <ArrowUpRight size={14}/></a></div></header>
       {error && <div className="cuvar-alert error" role="alert">{error}<button type="button" onClick={() => setError("")}><X size={15}/></button></div>}
       {notice && <div className="cuvar-alert success" role="status"><CheckCircle2 size={16}/>{notice}<button type="button" onClick={() => setNotice("")}><X size={15}/></button></div>}
 
       {tab === "overview" && <>
-        <section className="cuvar-welcome"><div><span className="cuvar-kicker">DIGITALNI SURADNIK PATRiASOULA</span><h2>Dobro došao u upravljački centar.</h2><p>Ovdje zadaješ ciljeve Čuvaru AI, pratiš njegove planove i nadzireš razvoj svih dijelova portala.</p></div><span className="cuvar-welcome-mark"><BrainCircuit size={54}/></span></section>
+        <section className="cuvar-welcome"><div><span className="cuvar-kicker">PREGLED SUSTAVA · LIVE WORKSPACE</span><h2>Dobro došao u upravljački centar.</h2><p>Nadzorna ploča za razvoj, sadržaj i rad Čuvara AI. Prati stvarne zadatke spremljene na ovom uređaju i upravljaj cjelinama portala.</p></div><span className="cuvar-welcome-mark"><BrainCircuit size={54}/></span></section>
         <div className="cuvar-stat-grid">
           <article><span><Globe2 size={18}/></span><strong>{AREAS.length}</strong><small>Portalnih cjelina</small></article>
           <article><span><ClipboardList size={18}/></span><strong>{counts.total}</strong><small>Ukupno zadataka</small></article>
