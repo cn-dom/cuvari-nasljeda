@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Brain, CalendarDays, Check, Grid3X3, Link2, Search, Shuffle, Sparkles, Trophy } from "lucide-react";
 import RijeciDomovine from "./RijeciDomovine";
+import SpojiSlova from "./SpojiSlova";
 
 const BANK = [
   { word:"HRVATSKA", clue:"Država na istočnoj obali Jadrana i u srednjoj Europi.", group:"Domovina" },
@@ -526,6 +527,7 @@ const GROUPS = [
 const DAILY = WORDS.filter(item=>item.clean.length>=4&&item.clean.length<=10&&!item.word.includes(" ")).map(item=>item.word);
 const GAMES = [
   {id:"classic",title:"Riječi domovine",desc:"Složi slova, otkrij značenje i osvajaj bodove.",tag:"IZVORNA IGRA",type:"Brze igre",icon:BookOpen},
+  {id:"connect",title:"Spoji slova – otkrij riječ",desc:"Poveži slova u krugu i popuni hrvatsku križaljku.",tag:"NOVA IGRA",type:"Brze igre",icon:Link2},
   {id:"search",title:"Pronađi riječ",desc:"Pronađi skrivenu riječ u mreži slova.",tag:"OPAŽANJE",type:"Brze igre",icon:Search},
   {id:"scramble",title:"Složi riječ",desc:"Od izmiješanih slova sastavi hrvatski pojam.",tag:"BRZINA",type:"Brze igre",icon:Shuffle},
   {id:"guess",title:"Pogodi riječ",desc:"Otkrij pojam uz pomoć opisa i ograničen broj pokušaja.",tag:"LOGIKA",type:"Znanje i logika",icon:Brain},
@@ -725,6 +727,7 @@ export default function CentarIgaraRijeci({onBack,playerName}) {
     else setFeedback(next.length>=6?`Današnja riječ bila je: ${dailyWord}.`:"Nije točno. Pokušaj ponovno.");
   };
 
+  if(active==="connect") return <SpojiSlova onBack={()=>setActive(null)}/>;
   if(active==="classic") return <RijeciDomovine onBack={()=>setActive(null)} playerName={playerName}/>;
   if(active==="search") return <WordSearch onBack={()=>setActive(null)}/>;
   if(!active) return <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-9">
