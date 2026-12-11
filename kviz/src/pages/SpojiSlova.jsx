@@ -8,12 +8,12 @@ const WORDS = [
   { word: "SAVA", clue: "Rijeka koja protječe kroz Zagreb.", difficulty: "Lako" },
   { word: "ALKA", clue: "Viteško natjecanje koje se održava u Sinju.", difficulty: "Srednje" },
   { word: "KRALJ", clue: "Vladar kraljevstva; primjerice Tomislav.", difficulty: "Srednje" },
+  { word: "PLETER", clue: "Prepoznatljiv starohrvatski ukrasni motiv.", difficulty: "Srednje" },
   { word: "OBITELJ", clue: "Zajednica roditelja i djece, temelj doma.", difficulty: "Srednje" },
   { word: "VUKOVAR", clue: "Grad heroj na Dunavu, simbol stradanja i otpora.", difficulty: "Srednje" },
   { word: "DUBROVNIK", clue: "Povijesni grad na jugu Hrvatske, poznat kao Grad pod Srđem.", difficulty: "Teško" },
-  { word: "GLAGOLJICA", clue: "Najstarije slavensko pismo koje je snažno obilježilo hrvatsku kulturnu baštinu.", difficulty: "Teško" },
-  { word: "PLETER", clue: "Prepoznatljiv starohrvatski ukrasni motiv.", difficulty: "Teško" },
-  { word: "BAŠĆANSKA", clue: "Ploča iz 11. stoljeća, jedan od najvažnijih hrvatskih spomenika pismenosti.", difficulty: "Teško" }
+  { word: "BAŠĆANSKA", clue: "Ploča iz 11. stoljeća, jedan od najvažnijih hrvatskih spomenika pismenosti.", difficulty: "Teško" },
+  { word: "GLAGOLJICA", clue: "Najstarije slavensko pismo koje je snažno obilježilo hrvatsku kulturnu baštinu.", difficulty: "Teško" }
 ];
 
 const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("hr").replace(/Đ/g, "D");
