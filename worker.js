@@ -86,11 +86,18 @@ export default {
 
       try {
         if (request.method === "GET") {
-          const [repository, commits, runs] = await Promise.all([
+          const [repository, commits] = await Promise.all([
             github("/repos/" + repo),
-            github("/repos/" + repo + "/commits?sha=main&per_page=1"),
-            github("/repos/" + repo + "/actions/runs?branch=main&per_page=5")
+            github("/repos/" + repo + "/commits?sha=main&per_page=1")
           ]);
+          let runs = { workflow_runs: [] };
+          let workflowsAvailable = true;
+          try {
+            runs = await github("/repos/" + repo + "/actions/runs?branch=main&per_page=5");
+          } catch (error) {
+            if (error.status === 403) workflowsAvailable = false;
+            else throw error;
+          }
           const latest = Array.isArray(commits) ? commits[0] : null;
           return json({
             connected: true, repository: repository.full_name, defaultBranch: repository.default_branch,
@@ -101,6 +108,8 @@ export default {
               date: latest.commit?.committer?.date || latest.commit?.author?.date || null,
               url: latest.html_url
             } : null,
+            workflowsAvailable,
+            workflowNotice: workflowsAvailable ? null : "Za pregled GitHub Actions rezultata dodaj dozvolu Actions: Read na GitHub token.",
             workflows: (runs.workflow_runs || []).map(run => ({
               name: run.name, status: run.status, conclusion: run.conclusion,
               updatedAt: run.updated_at, url: run.html_url

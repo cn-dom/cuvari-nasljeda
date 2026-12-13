@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { puter } from "@heyputer/puter.js";
 import { supabase } from "./lib/supabase.js";
 import {
-  Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight,
+  Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight, GitPullRequest,
   CircleHelp, ClipboardList, Clock3, Code2, FileText, Flag, Gauge, Globe2,
   LayoutDashboard, LockKeyhole, MessageSquare, Music2, Play, Plus, RefreshCw,
   ScrollText, Send, ShieldCheck, Sparkles, Users, X
@@ -53,6 +53,22 @@ function getReplyText(reply) {
   return String(value ?? "AI nije vratio tekst.");
 }
 
+async function requestGithub(session, action, payload = {}) {
+  if (!session?.access_token) throw new Error("Prijavi se vlasničkim računom prije povezivanja GitHuba.");
+  const method = action === "status" ? "GET" : "POST";
+  const response = await fetch("/api/cuvar-ai/github", {
+    method,
+    headers: {
+      Authorization: "Bearer " + session.access_token,
+      ...(method === "POST" ? { "Content-Type": "application/json" } : {})
+    },
+    ...(method === "POST" ? { body: JSON.stringify({ action, ...payload }) } : {})
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "GitHub zahtjev nije uspio.");
+  return result;
+}
+
 export default function CuvarAIAdmin() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -66,6 +82,16 @@ export default function CuvarAIAdmin() {
   const [selectedTask, setSelectedTask] = useState(null);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [ruleAcknowledged, setRuleAcknowledged] = useState(true);
+  const [githubStatus, setGithubStatus] = useState(null);
+  const [githubBusy, setGithubBusy] = useState(false);
+  const [githubError, setGithubError] = useState("");
+  const [githubNotice, setGithubNotice] = useState("");
+  const [githubBranch, setGithubBranch] = useState("cuvar-ai/portal-ui-test");
+  const [githubPath, setGithubPath] = useState("README.md");
+  const [githubContent, setGithubContent] = useState("");
+  const [githubCommitMessage, setGithubCommitMessage] = useState("Čuvar AI: ažuriranje datoteke");
+  const [githubPrTitle, setGithubPrTitle] = useState("Čuvar AI: prijedlog izmjena");
+  const [githubPrDescription, setGithubPrDescription] = useState("Prijedlog izmjena izrađen kroz upravljački centar Čuvar AI.");
   const isOwner = (session?.user?.email || "").trim().toLowerCase() === OWNER_EMAIL;
 
   useEffect(() => {
@@ -81,6 +107,40 @@ export default function CuvarAIAdmin() {
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch { setNotice("Preglednik nije dopustio spremanje lokalne evidencije zadataka."); }
   }, [tasks]);
+
+  async function githubAction(action, payload = {}) {
+    setGithubBusy(true);
+    setGithubError("");
+    setGithubNotice("");
+    try {
+      const result = await requestGithub(session, action, payload);
+      if (action === "status") {
+        setGithubStatus(result);
+        setGithubNotice("GitHub je povezan. Učitani su podaci repozitorija.");
+      } else if (action === "create_branch") {
+        setGithubNotice("Razvojna grana je stvorena: " + result.branch);
+      } else if (action === "get_file") {
+        setGithubContent(result.content || "");
+        setGithubNotice("Datoteka je učitana: " + result.path);
+      } else if (action === "write_file") {
+        setGithubNotice("Datoteka je spremljena na granu " + result.branch + ". Commit: " + (result.commit || "potvrđen"));
+      } else if (action === "create_pr") {
+        setGithubNotice("Draft PR #" + result.number + " je otvoren: " + result.url);
+      }
+      return result;
+    } catch (err) {
+      setGithubError(err?.message || "GitHub veza trenutačno nije dostupna.");
+      return null;
+    } finally {
+      setGithubBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isOwner && session?.access_token && !githubStatus && !githubBusy) {
+      githubAction("status");
+    }
+  }, [isOwner, session?.access_token]);
 
   const counts = useMemo(() => ({
     total: tasks.length,
@@ -153,7 +213,8 @@ export default function CuvarAIAdmin() {
     { id: "tasks", label: "Zadaci Čuvara AI", icon: ClipboardList },
     { id: "portal", label: "Cijeli portal", icon: Globe2 },
     { id: "rules", label: "Pravilnik AI-ja", icon: ScrollText },
-    { id: "activity", label: "Aktivnosti", icon: Activity }
+    { id: "activity", label: "Aktivnosti", icon: Activity },
+    { id: "github", label: "GitHub razvoj", icon: Code2 }
   ];
   const NavIcon = navigation.find(item => item.id === tab)?.icon || LayoutDashboard;
 
@@ -191,6 +252,54 @@ export default function CuvarAIAdmin() {
       {tab === "tasks" && <div className="cuvar-content-grid task-view"><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZADATAK I PLAN</span><h2>{selectedTask?.title || "Svi zadaci"}</h2></div><ClipboardList size={20}/></div>{selectedTask ? <><div className="cuvar-task-meta"><span>{formatDate(selectedTask.createdAt)}</span><em className={"status-" + selectedTask.status}>{selectedTask.status === "plan" ? "Plan spreman" : selectedTask.status === "error" ? "Greška" : selectedTask.status === "done" ? "Dovršeno" : selectedTask.status === "approved" ? "Odobreno" : "U tijeku"}</em></div><p className="cuvar-request"><strong>Izvorna uputa:</strong><br/>{selectedTask.request}</p>{selectedTask.plan && <div className="cuvar-ai-plan"><h3><Sparkles size={16}/> Plan Čuvara AI</h3><pre>{selectedTask.plan}</pre></div>}{selectedTask.report && <p className="cuvar-empty">{selectedTask.report}</p>}<div className="cuvar-task-actions"><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "approved")}>Odobri plan</button><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "done")}>Označi dovršenim</button><button className="muted" type="button" onClick={() => setSelectedTask(null)}>Zatvori detalje</button></div></> : <p className="cuvar-empty">Odaberi zadatak s popisa da vidiš plan i promijeniš njegov status.</p>}</section><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">EVIDENCIJA</span><h2>Radni red</h2></div><span>{tasks.length}</span></div>{tasks.length ? tasks.map(task => <div className="cuvar-task-list-item" key={task.id}><button type="button" onClick={() => setSelectedTask(task)}><strong>{task.title}</strong><small>{formatDate(task.createdAt)}</small></button><button className="cuvar-remove-task" type="button" aria-label="Ukloni zadatak" onClick={() => deleteTask(task.id)}><X size={14}/></button></div>) : <p className="cuvar-empty">Evidencija je prazna.</p>}</section></div>}
 
       {tab === "portal" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KARTA SUSTAVA</span><h2>Sve cjeline PatriaSoula</h2><p>Pregled postojećih dijelova portala i izravni ulazi. Ovdje zasad nema automatskog uređivanja podataka.</p></div><Globe2 size={22}/></div><div className="cuvar-area-grid full">{AREAS.map(area => { const Icon = area.icon; return <a className="cuvar-area-card" key={area.title} href={area.href}><span><Icon size={19}/></span><strong>{area.title}</strong><small>{area.desc}</small><em>{area.group} · {area.status}<ArrowUpRight size={13}/></em></a>; })}</div><div className="cuvar-link-row"><a href="/administracija.html">Otvori administratorske alate zajednice <ArrowUpRight size={14}/></a><a href="/ai-centar.html">Otvori postojeći Puter AI centar <ArrowUpRight size={14}/></a></div></section>}
+
+      {tab === "github" && <div className="cuvar-github-workspace">
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading">
+            <div><span className="cuvar-kicker">SIGURNA RAZVOJNA VEZA</span><h2>GitHub · cn-dom/cuvari-nasljeda</h2><p>GitHub token ostaje na Cloudflare Workeru. Preglednik šalje samo tvoju Supabase prijavnu sesiju.</p></div>
+            <button type="button" disabled={githubBusy} onClick={() => githubAction("status")}><RefreshCw size={14} className={githubBusy ? "cuvar-spin" : ""}/> Osvježi vezu</button>
+          </div>
+          <div className="cuvar-github-status">
+            <span className={githubStatus?.connected ? "connected" : "disconnected"}><i/>{githubStatus?.connected ? "Povezano" : "Čeka provjeru veze"}</span>
+            <span>Glavna grana: <strong>{githubStatus?.defaultBranch || "—"}</strong></span>
+            <span>Posljednja provjera: <strong>{(githubStatus?.checkedAt ? formatDate(githubStatus.checkedAt) : "—")}</strong></span>
+          </div>
+          {githubStatus?.latestCommit && <div className="cuvar-github-commit"><strong>Posljednji commit na main</strong><span>{githubStatus.latestCommit.message}</span><small>{githubStatus.latestCommit.sha?.slice(0, 10)} · {formatDate(githubStatus.latestCommit.date)}</small></div>}
+          {githubError && <div className="cuvar-alert error" role="alert">{githubError}</div>}
+          {githubNotice && <div className="cuvar-alert success" role="status">{githubNotice}</div>}
+        </section>
+
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KORAK 1</span><h2>Stvori sigurnu razvojnu granu</h2><p>Sve promjene idu na granu cuvar-ai/*, nikada izravno na main.</p></div><Code2 size={20}/></div>
+          <label className="cuvar-github-field">Naziv grane<input value={githubBranch} onChange={event => setGithubBranch(event.target.value)} placeholder="cuvar-ai/moj-zadatak"/></label>
+          <div className="cuvar-github-actions"><button type="button" disabled={githubBusy || !githubBranch.trim()} onClick={() => githubAction("create_branch", { branch: githubBranch.trim() })}>{githubBusy ? "Radim…" : "Stvori granu iz main"}</button></div>
+        </section>
+
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KORAK 2</span><h2>Čitaj i uređuj datoteku</h2><p>Učitaj postojeću tekstualnu datoteku s odabrane razvojne grane. Spremanje stvara Git commit na toj grani.</p></div><FileText size={20}/></div>
+          <div className="cuvar-github-two">
+            <label className="cuvar-github-field">Putanja datoteke<input value={githubPath} onChange={event => setGithubPath(event.target.value)} placeholder="src/primjer.js"/></label>
+            <label className="cuvar-github-field">Poruka commita<input value={githubCommitMessage} onChange={event => setGithubCommitMessage(event.target.value)} maxLength={160}/></label>
+          </div>
+          <div className="cuvar-github-actions"><button type="button" className="secondary" disabled={githubBusy || !githubPath.trim()} onClick={() => githubAction("get_file", { branch: githubBranch.trim(), path: githubPath.trim() })}>Učitaj datoteku</button></div>
+          <label className="cuvar-github-field cuvar-github-editor">Sadržaj datoteke<textarea value={githubContent} onChange={event => setGithubContent(event.target.value)} rows={13} maxLength={200000} placeholder="Ovdje će se prikazati učitani sadržaj datoteke…"/></label>
+          <div className="cuvar-github-actions"><button type="button" disabled={githubBusy || !githubContent || !githubPath.trim() || !githubCommitMessage.trim()} onClick={() => githubAction("write_file", { branch: githubBranch.trim(), path: githubPath.trim(), content: githubContent, message: githubCommitMessage.trim() })}>Spremi na razvojnu granu</button></div>
+        </section>
+
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KORAK 3</span><h2>Otvori prijedlog za pregled</h2><p>Čuvar AI može otvoriti samo draft PR prema main. Spajanje i objava nisu dostupni kroz ovaj alat.</p></div><GitPullRequest size={20}/></div>
+          <label className="cuvar-github-field">Naslov PR-a<input value={githubPrTitle} onChange={event => setGithubPrTitle(event.target.value)} maxLength={180}/></label>
+          <label className="cuvar-github-field">Opis promjena<textarea value={githubPrDescription} onChange={event => setGithubPrDescription(event.target.value)} rows={4} maxLength={12000}/></label>
+          <div className="cuvar-github-actions"><button type="button" disabled={githubBusy || !githubBranch.trim() || !githubPrTitle.trim()} onClick={() => githubAction("create_pr", { branch: githubBranch.trim(), title: githubPrTitle.trim(), description: githubPrDescription })}>Otvori draft Pull Request</button></div>
+        </section>
+
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">STATUS CI PROVJERA</span><h2>Posljednji GitHub Actions rezultati</h2></div><Activity size={20}/></div>
+          {githubStatus?.workflowNotice && <p className="cuvar-github-permission-note">{githubStatus.workflowNotice}</p>}
+          {githubStatus?.workflows?.length ? githubStatus.workflows.map((run, index) => <div className="cuvar-github-run" key={run.url || index}><span><strong>{run.name}</strong><small>{formatDate(run.updatedAt)}</small></span><em className={"status-" + (run.conclusion === "success" ? "done" : run.status === "in_progress" ? "working" : "error")}>{run.conclusion || run.status}</em><a href={run.url} target="_blank" rel="noreferrer">Otvori <ArrowUpRight size={13}/></a></div>) : <p className="cuvar-empty">Nema učitanih rezultata. Osvježi GitHub vezu.</p>}
+        </section>
+        <p className="cuvar-github-footnote"><ShieldCheck size={15}/> Ova je faza ručno upravljanje GitHub API-jem iz administracije. Čuvar AI još ne izrađuje i ne šalje samostalno promjene bez dodatnog AI radnog toka i tvoje potvrde.</p>
+      </div>}
 
       {tab === "rules" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">TRAJNA TEMELJNA PRAVILA</span><h2>Pravilnik Čuvara AI</h2><p>Pravila se uključuju u svaku analizu zadatka. Ovo je početna verzija pravilnika u aplikaciji.</p></div><ShieldCheck size={22}/></div><ol className="cuvar-rules-list">{RULES.map((rule,index) => <li key={index}><span>{String(index+1).padStart(2,"0")}</span>{rule}</li>)}</ol><div className="cuvar-rule-note"><LockKeyhole size={17}/><p>Pravilnik je trenutno ugrađen u aplikaciju kao početna verzija. Promjene pravilnika u budućnosti moraju biti verzionirane i odobrene od vlasnika. Sam tekst pravilnika nije zamjena za tehničke dozvole i sigurnosne kontrole.</p></div></section>}
 
