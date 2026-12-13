@@ -4,7 +4,7 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 
 | ID | Prioritet | Zadatak | Status | Kriterij dovršetka |
 |---|---|---|---|---|
-| CAI-001 | P1 | Siguran pregled repozitorija s ograničenim čitanjem | U provjeri — PR #120 spojen; Worker deploy nije potvrđen | CI zelen, sigurnosni pregled, odobren merge i zaseban deploy |
+| CAI-001 | P1 | Siguran pregled repozitorija s ograničenim čitanjem | Worker deploy prijavljen kao dovršen od vlasnika; runtime smoke test još nije dokumentiran | Potvrditi stvarni API odgovor vlasničkom sesijom, ograničenja putanja i zapisati rezultat |
 | CAI-002 | P1 | Trajni projektni plan, backlog i pravilnik | Dovršeno — dokumenti verzionirani i uključeni u AI kontekst | Dokumenti verzionirani, međusobno povezani i uključeni u AI kontekst |
 | CAI-003 | P1 | Inventar svih ruta, komponenti i funkcija | U izradi — početni statički inventar dodan u `docs/CUVAR-AI-INVENTAR-PORTALA.md` | Popis s putanjama, statusom i dokazom; dopunjen provjerom stvarnih ruta, funkcija i testova |
 | CAI-004 | P1 | Inventar osobnih podataka i tokova obrade | Nije započeto | Tablica podataka, svrha, pravna osnova za provjeru, primatelji, rokovi i lokacije |
@@ -31,3 +31,7 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 - Trajno znanje mora imati izvor, datum provjere i status; pretpostavke se ne smiju prikazivati kao činjenice.
 - AI ne smije učiti iz tajni, privatnih poruka ili nepotrebnih osobnih podataka.
 - Automatsko osvježavanje znanja u početnoj fazi priprema draft PR; ne mijenja pravilnik, ovlasti, bazu ni produkciju.
+
+| CAI-016 | P1 | Aktivni statički pregled repozitorija i promjena | Planirano — postojeći indeks i odabrano čitanje nisu puni audit | Izvještaj s vremenom, commitom, pregledanim datotekama, rutama, skriptama, rizicima i ograničenjima; bez tvrdnje o runtime stanju |
+| CAI-017 | P1 | Registar kontinuiranog učenja i zastarjelosti znanja | Pravila definirana — alat nije implementiran | Zapisi s izvorima, datumima provjere, verzijama, statusima, primjenom i audit tragom |
+| CAI-018 | P1 | Standard touch-first za sve igre | Kriteriji definirani — stvarni audit igara nije proveden | Matrica kontrola i stvarni testovi drag/swipe/touch, scroll, miš, tipkovnica i pristupačnost po igri |
