@@ -88,3 +88,20 @@ Pratiti najmanje:
 - ažurnost inventara i pravnih dokumenata.
 
 Ne dodjeljivati višu ovlast na temelju jednog uspješnog PR-a. Potreban je niz neovisnih uspješnih ciklusa i zasebno odobrenje vlasnika.
+
+
+## Dodatne faze — učenje, aktivni pregled i igre
+
+### Faza F — kontinuirano i provjerljivo učenje
+- Održavati registar znanja s izvorom, datumom provjere, verzijom i statusom pouzdanosti.
+- Redovito provjeravati promjene službene dokumentacije ključnih tehnologija i alata koje portal koristi.
+- Učiti iz CI pogrešaka, regresija, testova i povratnih informacija; bilježiti uzrok i preventivni test.
+- Svaku preporuku povezati s konkretnom mogućom primjenom i dokazom; ne primjenjivati neprovjerene trendove.
+- Osvježavanje u početnoj fazi samo priprema nalaz/draft PR; ne mijenja ovlasti ni produkciju.
+
+### Faza G — touch-first kvaliteta igara
+- Inventarizirati mehanike i kontrole svake igre u direktoriju kviz.
+- Za svaku igru izraditi matricu touch, mouse i keyboard kontrola.
+- Provjeriti drag, swipe, selekciju, višedodirne geste gdje su potrebne, scroll ponašanje, veličine ciljeva i povratni signal.
+- Dodati testne scenarije za telefon, tablet i desktop te stvarne uređaje.
+- Prioritet dati igrivosti, čitljivosti, odzivu i očuvanju postojećih pravila igre.
