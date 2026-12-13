@@ -213,8 +213,8 @@ export default function CuvarAIAdmin() {
     { id: "tasks", label: "Zadaci Čuvara AI", icon: ClipboardList },
     { id: "portal", label: "Cijeli portal", icon: Globe2 },
     { id: "rules", label: "Pravilnik AI-ja", icon: ScrollText },
-    { id: "activity", label: "Aktivnosti", icon: Activity }
-    ,{ id: "github", label: "GitHub razvoj", icon: Code2 }
+    { id: "activity", label: "Aktivnosti", icon: Activity },
+    { id: "github", label: "GitHub razvoj", icon: Code2 }
   ];
   const NavIcon = navigation.find(item => item.id === tab)?.icon || LayoutDashboard;
 
@@ -262,7 +262,7 @@ export default function CuvarAIAdmin() {
           <div className="cuvar-github-status">
             <span className={githubStatus?.connected ? "connected" : "disconnected"}><i/>{githubStatus?.connected ? "Povezano" : "Čeka provjeru veze"}</span>
             <span>Glavna grana: <strong>{githubStatus?.defaultBranch || "—"}</strong></span>
-            <span>Posljednja provjera: <strong>{formatDate(githubStatus?.checkedAt)}</strong></span>
+            <span>Posljednja provjera: <strong>{(githubStatus?.checkedAt ? formatDate(githubStatus.checkedAt) : "—")}</strong></span>
           </div>
           {githubStatus?.latestCommit && <div className="cuvar-github-commit"><strong>Posljednji commit na main</strong><span>{githubStatus.latestCommit.message}</span><small>{githubStatus.latestCommit.sha?.slice(0, 10)} · {formatDate(githubStatus.latestCommit.date)}</small></div>}
           {githubError && <div className="cuvar-alert error" role="alert">{githubError}</div>}
