@@ -26,6 +26,157 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/cuvar-ai/github") {
+      const json = (body, status = 200) => Response.json(body, {
+        status,
+        headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Vary": "Authorization, Origin" }
+      });
+      if (!["GET", "POST"].includes(request.method)) {
+        return json({ error: "Dopuštene su samo GET i POST metode." }, 405);
+      }
+      if (!env.GITHUB_TOKEN || !env.SUPABASE_PUBLISHABLE_KEY) {
+        return json({ error: "GitHub API nije potpuno konfiguriran. Nedostaje potrebna serverska tajna." }, 503);
+      }
+      if (request.method === "POST" && request.headers.get("Origin") !== url.origin) {
+        return json({ error: "Zahtjev nije došao s portala." }, 403);
+      }
+      const authorization = request.headers.get("Authorization") || "";
+      const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+      if (!accessToken || accessToken.length > 8192) return json({ error: "Potrebna je prijava vlasnika." }, 401);
+
+      try {
+        const authResponse = await fetch("https://azerctpwfzdivydsxyex.supabase.co/auth/v1/user", {
+          headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken }
+        });
+        if (!authResponse.ok) return json({ error: "Prijava je istekla ili nije valjana." }, 401);
+        const user = await authResponse.json();
+        if (String(user?.email || "").trim().toLowerCase() !== "patriasoul@protonmail.com" || !user?.email_confirmed_at) {
+          return json({ error: "Samo potvrđeni vlasnički račun smije upravljati GitHub razvojem." }, 403);
+        }
+      } catch {
+        return json({ error: "Provjera vlasničke prijave trenutačno nije dostupna." }, 503);
+      }
+
+      const repo = "cn-dom/cuvari-nasljeda";
+      const githubHeaders = {
+        Accept: "application/vnd.github+json",
+        Authorization: "Bearer " + env.GITHUB_TOKEN,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "PatriaSoul-CuvarAI"
+      };
+      const github = async (path, method = "GET", body) => {
+        const response = await fetch("https://api.github.com" + path, {
+          method, headers: { ...githubHeaders, ...(body ? { "Content-Type": "application/json" } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {})
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error("GitHub API zahtjev nije uspio.");
+          error.status = response.status;
+          throw error;
+        }
+        return payload;
+      };
+      const validBranch = (value) => typeof value === "string" && /^cuvar-ai\/[a-z0-9][a-z0-9._/-]{2,70}$/.test(value) && !value.includes("..") && !value.endsWith("/");
+      const validPath = (value) => typeof value === "string" && value.length <= 180 &&
+        !value.startsWith("/") && !value.includes("..") && !value.includes("\\") &&
+        !/(^|\/)\.env(\.|$)/i.test(value) &&
+        !/^(\.github\/|supabase\/|wrangler\.|worker\.js$|package(-lock)?\.json$|npm-shrinkwrap\.json$)/i.test(value) &&
+        !/(^|\/)(secrets?|credentials?)(\/|\.|$)/i.test(value);
+
+      try {
+        if (request.method === "GET") {
+          const [repository, commits, runs] = await Promise.all([
+            github("/repos/" + repo),
+            github("/repos/" + repo + "/commits?sha=main&per_page=1"),
+            github("/repos/" + repo + "/actions/runs?branch=main&per_page=5")
+          ]);
+          const latest = Array.isArray(commits) ? commits[0] : null;
+          return json({
+            connected: true, repository: repository.full_name, defaultBranch: repository.default_branch,
+            openIssues: repository.open_issues_count,
+            latestCommit: latest ? {
+              sha: latest.sha,
+              message: String(latest.commit?.message || "").split("\n")[0].slice(0, 180),
+              date: latest.commit?.committer?.date || latest.commit?.author?.date || null,
+              url: latest.html_url
+            } : null,
+            workflows: (runs.workflow_runs || []).map(run => ({
+              name: run.name, status: run.status, conclusion: run.conclusion,
+              updatedAt: run.updated_at, url: run.html_url
+            })),
+            checkedAt: new Date().toISOString()
+          });
+        }
+
+        const body = await request.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Neispravan zahtjev." }, 400);
+
+        if (body.action === "create_branch") {
+          if (!validBranch(body.branch)) return json({ error: "Naziv grane mora počinjati s cuvar-ai/." }, 400);
+          const base = await github("/repos/" + repo + "/git/ref/heads/main");
+          const created = await github("/repos/" + repo + "/git/refs", "POST", {
+            ref: "refs/heads/" + body.branch, sha: base.object.sha
+          });
+          return json({ ok: true, branch: created.ref.replace("refs/heads/", ""), sha: created.object.sha }, 201);
+        }
+
+        if (body.action === "get_file") {
+          if (!validBranch(body.branch) || !validPath(body.path)) return json({ error: "Nedopuštena grana ili putanja datoteke." }, 400);
+          const file = await github("/repos/" + repo + "/contents/" + body.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(body.branch));
+          if (file.type !== "file" || !file.content) return json({ error: "Tražena putanja nije obična tekstualna datoteka." }, 400);
+          const binary = atob(file.content.replace(/\s/g, ""));
+          const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+          return json({ path: body.path, content: new TextDecoder().decode(bytes), sha: file.sha, size: file.size });
+        }
+
+        if (body.action === "write_file") {
+          if (!validBranch(body.branch) || !validPath(body.path) || typeof body.content !== "string" ||
+              body.content.length > 200000 || typeof body.message !== "string" || body.message.length > 160) {
+            return json({ error: "Neispravni podaci ili putanja. Datoteka smije imati najviše 200 KB." }, 400);
+          }
+          let sha;
+          try {
+            const current = await github("/repos/" + repo + "/contents/" + body.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(body.branch));
+            if (current.type !== "file") return json({ error: "Putanja nije obična datoteka." }, 400);
+            sha = current.sha;
+          } catch (error) {
+            if (error.status !== 404) throw error;
+          }
+          const bytes = new TextEncoder().encode(body.content);
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+          }
+          const result = await github("/repos/" + repo + "/contents/" + body.path.split("/").map(encodeURIComponent).join("/"), "PUT", {
+            message: body.message, content: btoa(binary), branch: body.branch, ...(sha ? { sha } : {})
+          });
+          return json({ ok: true, path: body.path, branch: body.branch, commit: result.commit?.sha || null }, 200);
+        }
+
+        if (body.action === "create_pr") {
+          if (!validBranch(body.branch) || typeof body.title !== "string" || !body.title.trim() ||
+              body.title.length > 180 || typeof body.description !== "string" || body.description.length > 12000) {
+            return json({ error: "Neispravni podaci za Pull Request." }, 400);
+          }
+          const result = await github("/repos/" + repo + "/pulls", "POST", {
+            title: body.title.trim(), head: body.branch, base: "main",
+            body: body.description, draft: true, maintainer_can_modify: false
+          });
+          return json({ ok: true, number: result.number, url: result.html_url, state: result.state, draft: result.draft }, 201);
+        }
+
+        return json({ error: "Nepoznata GitHub radnja." }, 400);
+      } catch (error) {
+        const status = error.status === 404 ? 404 : error.status === 422 ? 409 : error.status === 403 ? 502 : 502;
+        return json({
+          error: status === 404 ? "GitHub resurs nije pronađen." :
+            status === 409 ? "GitHub je odbio promjenu. Provjeri postoji li grana ili je li datoteka ažurna." :
+            "GitHub trenutačno nije dovršio zahtjev."
+        }, status);
+      }
+    }
+
     if (url.pathname === "/api/saint") {
       if (request.method !== "GET") {
         return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
