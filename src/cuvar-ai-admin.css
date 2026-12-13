@@ -57,3 +57,41 @@
 @media(max-width:850px){.cuvar-admin{grid-template-columns:1fr}.cuvar-sidebar{position:relative;height:auto;padding:12px 13px}.cuvar-brand{padding-bottom:11px}.cuvar-agent-card{margin:9px 0;padding:8px}.cuvar-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.cuvar-nav>small{grid-column:1/-1}.cuvar-nav button{padding:9px 7px;font-size:9px}.cuvar-sidebar-bottom{margin-top:8px}.cuvar-sidebar-back{padding:9px 7px}.cuvar-main{padding:15px 11px 24px}.cuvar-content-grid,.cuvar-analytics-grid{grid-template-columns:1fr}.cuvar-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cuvar-topbar{align-items:flex-start;flex-direction:column}.cuvar-top-actions{flex-wrap:wrap}}
 @media(max-width:520px){.cuvar-welcome-mark{display:none}.cuvar-area-grid,.cuvar-area-grid.full{grid-template-columns:1fr 1fr}.cuvar-area-card{min-height:145px;padding:9px}.cuvar-panel{padding:12px}.cuvar-quick-task form>div{align-items:flex-start;flex-direction:column}.cuvar-quick-task form button{width:100%}.cuvar-footer{flex-direction:column}.cuvar-search{display:none}.cuvar-topbar h1{font-size:19px}.cuvar-chart-bars{height:110px}}
 @media(prefers-reduced-motion:reduce){.cuvar-area-card{transition:none}}
+
+
+/* GitHub development workspace */
+.cuvar-github-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:start}
+.cuvar-github-workspace>.cuvar-panel{margin:0}
+.cuvar-github-workspace>.cuvar-panel:first-child,.cuvar-github-workspace>.cuvar-panel:last-of-type,.cuvar-github-footnote{grid-column:1/-1}
+.cuvar-github-status{display:flex;flex-wrap:wrap;gap:12px;padding:10px 0;border-top:1px solid #263546;color:#8798aa;font-size:9px}
+.cuvar-github-status strong{color:#dbe5ef}
+.cuvar-github-status>span:first-child{display:inline-flex;align-items:center;gap:7px}
+.cuvar-github-status i{width:7px;height:7px;border-radius:50%;background:#d2ad64}
+.cuvar-github-status .connected i{background:#56c58a;box-shadow:0 0 0 4px #56c58a1c}
+.cuvar-github-status .disconnected i{background:#d2ad64}
+.cuvar-github-commit{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #29394b;border-radius:6px;background:#0b1521}
+.cuvar-github-commit strong{font-size:9px;color:#dbe5ef}
+.cuvar-github-commit span{font-size:10px;color:#aab8c7;overflow-wrap:anywhere}
+.cuvar-github-commit small{font-size:8px;color:#8191a3}
+.cuvar-github-field{display:flex;flex-direction:column;gap:6px;margin:10px 0;color:#9eafc0;font-size:9px;font-weight:700}
+.cuvar-github-field input,.cuvar-github-field textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #2a3b4e;border-radius:6px;background:#0a1420;color:#e5edf5;font:inherit;font-size:10px;line-height:1.6}
+.cuvar-github-field textarea{resize:vertical;min-height:88px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9px}
+.cuvar-github-field input:focus,.cuvar-github-field textarea:focus{outline:1px solid #4d94c4;border-color:#4d94c4}
+.cuvar-github-editor textarea{min-height:260px;tab-size:2}
+.cuvar-github-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cuvar-github-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cuvar-github-actions button,.cuvar-panel-heading>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 11px;border:1px solid #315d7e;border-radius:6px;background:linear-gradient(135deg,#245b83,#174365);color:#fff;font-size:9px;font-weight:800;cursor:pointer}
+.cuvar-github-actions button.secondary{border-color:#34485d;background:#1a2939;color:#b9c9d8}
+.cuvar-github-actions button:disabled,.cuvar-panel-heading>button:disabled{opacity:.55;cursor:not-allowed}
+.cuvar-github-run{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #243244}
+.cuvar-github-run>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.cuvar-github-run strong{color:#dce5ef;font-size:9px}
+.cuvar-github-run small{color:#8191a3;font-size:8px}
+.cuvar-github-run em{font-size:8px;font-style:normal;font-weight:800}
+.cuvar-github-run a{display:inline-flex;align-items:center;gap:4px;color:#83bce4;font-size:8px;text-decoration:none}
+.cuvar-github-footnote{display:flex;align-items:flex-start;gap:8px;margin:0;padding:11px 12px;border:1px solid #4a3e29;border-radius:7px;background:#201b13;color:#cbb98e;font-size:9px;line-height:1.6}
+.cuvar-github-footnote svg{flex:0 0 auto;margin-top:1px}
+@media(max-width:850px){.cuvar-github-workspace{grid-template-columns:1fr}.cuvar-github-workspace>.cuvar-panel:first-child,.cuvar-github-workspace>.cuvar-panel:last-of-type,.cuvar-github-footnote{grid-column:1}.cuvar-github-two{grid-template-columns:1fr}}
+@media(max-width:520px){.cuvar-github-run{flex-wrap:wrap}.cuvar-github-run>span{flex-basis:65%}.cuvar-github-status{gap:8px 12px}}
+
+.cuvar-github-permission-note{padding:9px 10px;border:1px solid #5a4a2d;border-radius:6px;background:#211b12;color:#d4bd8e;font-size:9px;line-height:1.6}
