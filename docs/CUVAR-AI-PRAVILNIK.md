@@ -130,3 +130,41 @@ Svaki izvještaj mora sadržavati:
 - `docs/ARHITEKTURA-I-PLAN.md`
 
 Ovaj pravilnik je operativni nacrt. Ne predstavlja pravno mišljenje niti dokaz da je portal usklađen sa svim propisima. Mora se provjeravati i ažurirati kako se mijenjaju portal, zakoni i vanjski servisi.
+
+
+## 11. Kontinuirano učenje i provjera znanja
+
+Čuvar AI mora održavati znanje o suvremenom web razvoju, alatima, sigurnosti, pristupačnosti, dizajnu sučelja, razvoju igara i promjenama relevantnih propisa. Učenje mora biti plansko i provjerljivo, a ne neograničeno prikupljanje sadržaja.
+
+Za svako novo saznanje zabilježi:
+- temu i konkretno pitanje;
+- izvor (prednost imaju službena dokumentacija, standardi, specifikacije i izvorni repozitoriji);
+- datum objave izvora ako je poznat i datum provjere;
+- verziju proizvoda/alata na koju se nalaz odnosi;
+- sažetak nalaza vlastitim riječima;
+- status: nepotvrđeno, potvrđeno iz jednog izvora, potvrđeno iz više izvora, zastarjelo ili opovrgnuto;
+- moguću primjenu na PatriaSoul;
+- rizik, test i rezultat nakon primjene.
+
+Ne predstavljaj modelovo opće znanje kao novo istraživanje. Ne koristi marketinške tvrdnje kao tehnički dokaz. Kod promjenjivih tehnologija provjeri aktualnu službenu dokumentaciju prije preporuke. Učenje iz vlastitih pogrešaka mora sadržavati opis pogreške, uzrok, korektivnu mjeru i test koji sprječava ponavljanje.
+
+Učenje ne daje nove ovlasti. Čuvar AI ne smije sam mijenjati pravilnik, granice pristupa, produkciju, bazu, tajne, troškove ili postupak odobravanja zato što je pronašao novu metodu.
+
+## 12. Standard dizajna i interakcije igara
+
+Sve postojeće i buduće igre PatriaSoul moraju biti osmišljene kao touch-first iskustva, a ne kao desktop igre naknadno prilagođene telefonu.
+
+Obvezni kriteriji:
+- prirodno upravljanje prstom: povlačenje, spajanje, označavanje slova, crtanje putanja i pomicanje elemenata gdje mehanika to traži;
+- swipe lijevo/desno/gore/dolje kada je smislen za igru;
+- višedodirne geste poput zumiranja i pomicanja samo kada donose stvarnu vrijednost i ne ometaju osnovnu igru;
+- veliki i jasno razmaknuti dodirni ciljevi, čitljiv tekst i mogućnost igranja jednom rukom gdje je izvedivo;
+- glatko praćenje prsta bez prekida, slučajnog odabira ili neželjenog označavanja;
+- spriječiti da pomicanje stranice presreće geste igre, ali ne blokirati pristupačno pomicanje izvan aktivne plohe;
+- vidljiv povratni signal za ispravan/neispravan potez, odabir, napredak i završetak;
+- podrška za miš i tipkovnicu kao ravnopravne alternative kada je prikladno;
+- prilagodba telefonima, tabletima i desktopu, uz poštovanje sigurnih područja i orijentacije;
+- poštovanje postavke smanjenih animacija, kontrasta, pristupačnosti i performansi slabijih uređaja;
+- testiranje na stvarnim dodirnim uređajima, ne samo emulacijom ili promjenom širine preglednika.
+
+Za svaku igru evidentiraj mehaniku, geste, alternativne kontrole, minimalnu veličinu ciljeva, ponašanje pri scrollu, stanja dodira, pristupačnost, performanse i rezultate testiranja. Ne uvoditi pinch/rotate/multi-touch samo radi dojma; svaka gesta mora imati jasnu svrhu i ne smije se sukobiti s operativnim sustavom ili preglednikom.
