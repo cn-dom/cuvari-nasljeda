@@ -295,6 +295,7 @@ export default function CuvarAIAdmin() {
 
         <section className="cuvar-panel">
           <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">STATUS CI PROVJERA</span><h2>Posljednji GitHub Actions rezultati</h2></div><Activity size={20}/></div>
+          {githubStatus?.workflowNotice && <p className="cuvar-github-permission-note">{githubStatus.workflowNotice}</p>}
           {githubStatus?.workflows?.length ? githubStatus.workflows.map((run, index) => <div className="cuvar-github-run" key={run.url || index}><span><strong>{run.name}</strong><small>{formatDate(run.updatedAt)}</small></span><em className={"status-" + (run.conclusion === "success" ? "done" : run.status === "in_progress" ? "working" : "error")}>{run.conclusion || run.status}</em><a href={run.url} target="_blank" rel="noreferrer">Otvori <ArrowUpRight size={13}/></a></div>) : <p className="cuvar-empty">Nema učitanih rezultata. Osvježi GitHub vezu.</p>}
         </section>
         <p className="cuvar-github-footnote"><ShieldCheck size={15}/> Ova je faza ručno upravljanje GitHub API-jem iz administracije. Čuvar AI još ne izrađuje i ne šalje samostalno promjene bez dodatnog AI radnog toka i tvoje potvrde.</p>
