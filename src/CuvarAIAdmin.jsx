@@ -181,9 +181,42 @@ export default function CuvarAIAdmin() {
         "Kada nemaš dokaz, jasno napiši 'nije potvrđeno' i navedi koju datoteku ili provjeru treba pregledati.",
         "Za svaki zadatak vrati: 1) cilj i razumijevanje, 2) što već znamo iz baze znanja, 3) koje konkretne datoteke/module treba pregledati, 4) plan provedbe, 5) rizike i zaštitu postojećih funkcija, 6) testove i kriterije prihvata, 7) što zahtijeva odobrenje vlasnika. Budi konkretan i ne širi opseg."
       ].join("\n\n");
+      let repositoryContext = "";
+      try {
+        const index = await requestGithub(session, "list_files", { branch: "main" });
+        const terms = clean.toLocaleLowerCase("hr").split(/[^a-z0-9čćžšđ]+/i).filter(word => word.length > 3);
+        const scored = index.files.map(file => {
+          const path = file.path.toLocaleLowerCase("hr");
+          const score = terms.reduce((sum, term) => sum + (path.includes(term) ? 3 : 0), 0);
+          const priority = /(^|\/)(src|kviz|public)\//.test(path) ? 1 : 0;
+          return { ...file, score, priority };
+        }).sort((left, right) => right.score - left.score || right.priority - left.priority || left.path.localeCompare(right.path));
+        const selected = scored.filter(file => file.score > 0).slice(0, 7);
+        const fallback = ["package.json", "src/main.jsx", "src/App.jsx", "src/CuvarAIAdmin.jsx", "worker.js"];
+        for (const path of fallback) {
+          if (selected.length >= 5) break;
+          const file = index.files.find(item => item.path === path);
+          if (file && !selected.some(item => item.path === path)) selected.push(file);
+        }
+        let remaining = 42000;
+        const inspected = [];
+        for (const file of selected) {
+          if (remaining <= 0) break;
+          const result = await requestGithub(session, "read_file", { branch: "main", path: file.path });
+          const content = String(result.content || "").slice(0, Math.min(12000, remaining));
+          if (!content) continue;
+          inspected.push("### " + file.path + "\n" + content);
+          remaining -= content.length;
+        }
+        repositoryContext = "STVARNO UČITANE DATOTEKE S GITHUB MAIN (samo za čitanje; ne predstavlja cijeli repozitorij):\n" +
+          "Indeks: " + index.total + " tekstualnih datoteka. Učitano: " + inspected.length + ".\n\n" + inspected.join("\n\n");
+      } catch (inspectionError) {
+        repositoryContext = "GitHub pregled nije uspio: " + (inspectionError?.message || "nepoznata pogreška") + ". Nemoj tvrditi da si pregledao kod; navedi da analiza koristi samo bazu znanja.";
+      }
       const context = "TRAJNA BAZA ZNANJA PORTALA:\n" + CUVAR_AI_PORTAL_KNOWLEDGE +
         "\n\nREGISTAR ADMINISTRATORSKIH CJELINA:\n" +
-        AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n");
+        AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n") +
+        "\n\n" + repositoryContext;
       const reply = await puter.ai.chat([
         { role: "system", content: system + "\n\n" + context },
         { role: "user", content: clean }
