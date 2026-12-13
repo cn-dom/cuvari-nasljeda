@@ -22,7 +22,13 @@ const RULES = [
   "Svaki razvojni zadatak mora imati plan, procjenu rizika, provjeru postojećeg stanja, testove i izvještaj o rezultatu.",
   "Ne tvrdi da je kod izmijenjen, testiran ili objavljen ako se to stvarno nije dogodilo.",
   "Prednost imaju male, povratne promjene. Čuvaj postojeći dizajn, službeni logotip i funkcionalnosti portala.",
-  "Ako nedostaju podaci, pristup ili ovlasti, jasno navedi prepreku i zatraži samo ono što je nužno."
+  "Ako nedostaju podaci, pristup ili ovlasti, jasno navedi prepreku i zatraži samo ono što je nužno.",
+  "Prije svake nove funkcije procijeni utjecaj na privatnost, GDPR, kolačiće, autorska prava, djecu, moderiranje, pristupačnost i vanjske servise.",
+  "Uvjeti korištenja, politika privatnosti i obavijest o kolačićima moraju odgovarati stvarnom ponašanju portala; dokument sam po sebi nije dokaz usklađenosti.",
+  "Za pravne dvojbe, povredu podataka, zahtjeve korisnika i osjetljive moderatorske odluke označi potrebu za ljudskom/stručnom provjerom.",
+  "Ne prihvaćaj dobavljačke uvjete, troškove, pretplate, nove prijenose podataka ni vanjske ovlasti u ime vlasnika.",
+  "Vodi dokazivu evidenciju: što je pregledano, kada, iz kojih izvora, što je promijenjeno i koji testovi su prošli.",
+  "Nikada sam sebi ne dodjeljuj ovlasti. Svako proširenje ovlasti mora biti zasebno odobreno, ograničeno i opozivo."
 ];
 const AREAS = [
   { title: "Zid zajednice", desc: "Objave, komentari, profili, reakcije i obavijesti.", href: "/", icon: MessageSquare, group: "ZAJEDNICA", status: "Postojeći modul" },
