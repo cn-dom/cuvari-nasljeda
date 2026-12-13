@@ -95,7 +95,7 @@ Popis datoteka ne potvrđuje da su svi načini igre dostupni, dovršeni ili ispr
 
 ## 6. Statičke HTML stranice u repozitoriju
 
-- U korijenu: `index.html`, `video-arhiva.html`, `hrvatski-val.html`, `hrvatski-val.html` (također se pojavljuje kao poseban Vite ulaz).
+- U korijenu: `index.html`, `video-arhiva.html` i `hrvatski-val.html` (video arhiva i Hrvatski Val navedeni su i kao zasebni Vite ulazi).
 - U `public/`: `na-danasnji-dan.html`, `pravila-koristenja.html`, `pravila-zajednice.html`, `privatnost.html`, `tiktok.html`, `tiktok-hajdi.html`, `vjera-hrvata.html`, `vrijeme.html`.
 - U `kviz/public/`: `about.html`, `contact.html`, `privacy.html`, `rules.html`, `terms.html`, te indeksne stranice za `brani-svoj-grad`, `dnevni-kviz`, `gradovi-hrvatske` i `hrvatski-kviz`.
 
