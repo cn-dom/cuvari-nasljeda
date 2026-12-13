@@ -20,6 +20,10 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 | CAI-014 | P2 | Siguran workflow autonomnog razvoja | Nije započeto | Ograničene radnje, testni workflow, draft PR i stop uvjeti |
 | CAI-015 | P1 | Trajno učenje i provjerljiva baza znanja | Dizajn dokumentiran — implementacija nije započela | Verzionirani zapisi s izvorima, datumima provjere, statusima, automatskim osvježavanjem i audit tragom |
 
+| CAI-016 | P1 | Aktivni statički pregled repozitorija i promjena | Planirano — postojeći indeks i odabrano čitanje nisu puni audit | Izvještaj s vremenom, commitom, pregledanim datotekama, rutama, skriptama, rizicima i ograničenjima; bez tvrdnje o runtime stanju |
+| CAI-017 | P1 | Registar kontinuiranog učenja i zastarjelosti znanja | Pravila definirana — alat nije implementiran | Zapisi s izvorima, datumima provjere, verzijama, statusima, primjenom i audit tragom |
+| CAI-018 | P1 | Standard touch-first za sve igre | Kriteriji definirani — stvarni audit igara nije proveden | Matrica kontrola i stvarni testovi drag/swipe/touch, scroll, miš, tipkovnica i pristupačnost po igri |
+
 ## Pravila ažuriranja
 
 - Novi zadatak mora imati razlog, prioritet i kriterij prihvata.
@@ -32,6 +36,3 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 - AI ne smije učiti iz tajni, privatnih poruka ili nepotrebnih osobnih podataka.
 - Automatsko osvježavanje znanja u početnoj fazi priprema draft PR; ne mijenja pravilnik, ovlasti, bazu ni produkciju.
 
-| CAI-016 | P1 | Aktivni statički pregled repozitorija i promjena | Planirano — postojeći indeks i odabrano čitanje nisu puni audit | Izvještaj s vremenom, commitom, pregledanim datotekama, rutama, skriptama, rizicima i ograničenjima; bez tvrdnje o runtime stanju |
-| CAI-017 | P1 | Registar kontinuiranog učenja i zastarjelosti znanja | Pravila definirana — alat nije implementiran | Zapisi s izvorima, datumima provjere, verzijama, statusima, primjenom i audit tragom |
-| CAI-018 | P1 | Standard touch-first za sve igre | Kriteriji definirani — stvarni audit igara nije proveden | Matrica kontrola i stvarni testovi drag/swipe/touch, scroll, miš, tipkovnica i pristupačnost po igri |
