@@ -38,6 +38,7 @@ export default function SpojiSlova({ onBack }) {
   const [hint, setHint] = useState(false);
   const [shuffleKey, setShuffleKey] = useState(0);
   const pointerActive = useRef(false);
+  const activePointerId = useRef(null);
   const selectedRef = useRef([]);
   const wheelRef = useRef(null);
   const item = WORDS[round];
@@ -52,17 +53,18 @@ export default function SpojiSlova({ onBack }) {
     } catch {}
   }, [correctAnswers, guardianBonuses]);
 
-  const choose = index => {
-    if (!pointerActive.current || selectedRef.current.includes(index) || solved) return;
+  const choose = (index, pointerId) => {
+    if (!pointerActive.current || pointerId !== activePointerId.current || selectedRef.current.includes(index) || solved) return;
     const next = [...selectedRef.current, index];
     selectedRef.current = next;
     setSelected(next);
   };
 
   const start = (index, event) => {
-    if (solved) return;
+    if (solved || pointerActive.current || !event.isPrimary) return;
     event.preventDefault();
     pointerActive.current = true;
+    activePointerId.current = event.pointerId;
     selectedRef.current = [index];
     setSelected([index]);
     if (wheelRef.current?.setPointerCapture) {
@@ -71,7 +73,7 @@ export default function SpojiSlova({ onBack }) {
   };
 
   const moveAcrossWheel = event => {
-    if (!pointerActive.current || !wheelRef.current) return;
+    if (!pointerActive.current || event.pointerId !== activePointerId.current || !wheelRef.current) return;
     const rect = wheelRef.current.getBoundingClientRect();
     const x = event.clientX - rect.left - rect.width / 2;
     const y = event.clientY - rect.top - rect.height / 2;
@@ -83,12 +85,13 @@ export default function SpojiSlova({ onBack }) {
       const distance = Math.hypot(x - Math.cos(angle) * radius, y - Math.sin(angle) * radius);
       if (distance < nearestDistance) { nearestDistance = distance; nearest = index; }
     });
-    if (nearest >= 0 && nearestDistance <= 30) choose(nearest);
+    if (nearest >= 0 && nearestDistance <= 34) choose(nearest, event.pointerId);
   };
 
-  const finish = () => {
-    if (!pointerActive.current) return;
+  const finish = event => {
+    if (!pointerActive.current || (event && event.pointerId !== activePointerId.current)) return;
     pointerActive.current = false;
+    activePointerId.current = null;
     const answer = normalize(selectedRef.current.map(index => letters[index]).join(""));
     if (answer === normalize(item.word)) {
       setSolved(true);
@@ -108,8 +111,17 @@ export default function SpojiSlova({ onBack }) {
     setSelected([]);
   };
 
+  const cancelSelection = event => {
+    if (event && activePointerId.current !== null && event.pointerId !== activePointerId.current) return;
+    pointerActive.current = false;
+    activePointerId.current = null;
+    selectedRef.current = [];
+    setSelected([]);
+  };
+
   const resetSelection = () => {
     pointerActive.current = false;
+    activePointerId.current = null;
     selectedRef.current = [];
     setSelected([]);
   };
@@ -163,12 +175,12 @@ export default function SpojiSlova({ onBack }) {
 
     <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.045] p-3 sm:p-4">
       <div className="mb-2 flex items-center justify-between"><p className="text-xs font-black tracking-widest text-amber-200">POVEŽI SLOVA</p><button type="button" disabled={solved} onClick={() => { resetSelection(); setShuffleKey(value => value + 1); }} className="inline-flex items-center gap-1 text-xs font-bold text-white/55 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5"/> Promiješaj</button></div>
-      <div ref={wheelRef} className="relative mx-auto h-72 w-72 max-w-full select-none rounded-full border border-amber-200/15 bg-[radial-gradient(circle,#173b59_0%,#0a1c2d_68%,#071426_100%)]" style={{ touchAction: "none" }} onPointerMove={moveAcrossWheel} onPointerUp={finish} onPointerCancel={finish}>
+      <div ref={wheelRef} className="relative mx-auto h-72 w-72 max-w-full select-none rounded-full border border-amber-200/15 bg-[radial-gradient(circle,#173b59_0%,#0a1c2d_68%,#071426_100%)]" style={{ touchAction: "none" }} onPointerMove={moveAcrossWheel} onPointerUp={finish} onPointerCancel={cancelSelection} onLostPointerCapture={cancelSelection}>
         {letters.map((letter, index) => {
           const angle = (Math.PI * 2 * index / letters.length) - Math.PI / 2;
           const radius = 108;
           const active = selected.includes(index);
-          return <button key={index} type="button" disabled={solved} onPointerDown={event => start(index, event)} onClick={event => event.preventDefault()} className={`absolute grid h-10 w-10 place-items-center rounded-full border-2 text-base font-black shadow-lg disabled:cursor-default ${active ? "border-emerald-200 bg-emerald-500 text-white" : "border-amber-200/60 bg-gradient-to-b from-[#315b7b] to-[#102a43] text-white"}`} style={{ left: `calc(50% + ${Math.cos(angle) * radius}px)`, top: `calc(50% + ${Math.sin(angle) * radius}px)`, transform: "translate(-50%, -50%)" }}>{letter}</button>;
+          return <button key={index} type="button" disabled={solved} onPointerDown={event => start(index, event)} onClick={event => event.preventDefault()} className={`absolute grid h-11 w-11 place-items-center rounded-full border-2 text-base font-black shadow-lg disabled:cursor-default ${active ? "border-emerald-200 bg-emerald-500 text-white" : "border-amber-200/60 bg-gradient-to-b from-[#315b7b] to-[#102a43] text-white"}`} style={{ left: `calc(50% + ${Math.cos(angle) * radius}px)`, top: `calc(50% + ${Math.sin(angle) * radius}px)`, transform: "translate(-50%, -50%)" }}>{letter}</button>;
         })}
         <div className="pointer-events-none absolute inset-0 grid place-items-center px-16 text-center"><span className="text-xs font-black tracking-widest text-amber-100/70">{currentWord || (solved ? "POGOĐENO" : "SPOJI")}</span></div>
       </div>
