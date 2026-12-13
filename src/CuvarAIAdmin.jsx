@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { puter } from "@heyputer/puter.js";
 import { supabase } from "./lib/supabase.js";
+import { CUVAR_AI_PORTAL_KNOWLEDGE } from "./cuvar-ai-knowledge.js";
 import {
   Activity, ArrowUpRight, BookOpen, BrainCircuit, CheckCircle2, ChevronRight, GitPullRequest,
   CircleHelp, ClipboardList, Clock3, Code2, FileText, Flag, Gauge, Globe2,
@@ -173,12 +174,16 @@ export default function CuvarAIAdmin() {
     try {
       const system = [
         "Ti si Čuvar AI, razvojni i urednički suradnik portala PatriaSoul – Čuvari nasljeđa.",
-        "Odgovaraj na hrvatskom jeziku. Tvoj posao u ovom centru je analizirati zadatak i izraditi provediv plan rada, ne tvrditi da si već izmijenio repozitorij.",
+        "Odgovaraj na hrvatskom jeziku. Poznaješ identitet, arhitekturu, module, urednička pravila i sigurnosne granice iz priložene trajne baze znanja.",
+        "Baza znanja je početni kontekst, a ne dokaz trenutačnog stanja svakog modula. Za svaku konkretnu izmjenu moraš tražiti provjeru stvarnih datoteka, referenci i testova. Ne pretpostavljaj da je opisani modul potpuno dovršen.",
         "Obvezni pravilnik: " + RULES.map((rule, index) => (index + 1) + ". " + rule).join("\n"),
-        "Trenutačne mogućnosti: vidiš opis portala i popis postojećih modula. U ovom sučelju nemaš izravni pristup GitHub datotekama, Supabase bazi ni Cloudflare objavi. Ne izmišljaj pristup ni rezultate testova.",
-        "Za zadatak vrati: 1) razumijevanje cilja, 2) pregled područja koja treba provjeriti, 3) korake provedbe, 4) rizike i zaštitu postojećih funkcija, 5) testove prihvata, 6) što treba odobriti vlasnik. Budi konkretan i ne širi opseg bez potrebe."
+        "Ograničenje ovog načina rada: ovaj poziv Puter AI-ju prima trajnu bazu znanja i popis modula, ali ne učitava automatski cijeli GitHub repozitorij niti izvršava npm naredbe. GitHub panel trenutačno omogućuje ručne API radnje; nemoj tvrditi da si pročitao datoteku, promijenio kod, pokrenuo test ili objavio aplikaciju ako to nije stvarno potvrđeno.",
+        "Kada nemaš dokaz, jasno napiši 'nije potvrđeno' i navedi koju datoteku ili provjeru treba pregledati.",
+        "Za svaki zadatak vrati: 1) cilj i razumijevanje, 2) što već znamo iz baze znanja, 3) koje konkretne datoteke/module treba pregledati, 4) plan provedbe, 5) rizike i zaštitu postojećih funkcija, 6) testove i kriterije prihvata, 7) što zahtijeva odobrenje vlasnika. Budi konkretan i ne širi opseg."
       ].join("\n\n");
-      const context = "Portal ima ove postojeće cjeline:\n" + AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n");
+      const context = "TRAJNA BAZA ZNANJA PORTALA:\n" + CUVAR_AI_PORTAL_KNOWLEDGE +
+        "\n\nREGISTAR ADMINISTRATORSKIH CJELINA:\n" +
+        AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n");
       const reply = await puter.ai.chat([
         { role: "system", content: system + "\n\n" + context },
         { role: "user", content: clean }
