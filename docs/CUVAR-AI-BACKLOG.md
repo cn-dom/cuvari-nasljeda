@@ -18,6 +18,7 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 | CAI-012 | P2 | Automatizirani tjedni izvještaj | Odgođeno | Stabilan autonomni ciklus, točni podaci i odobrena automatizacija |
 | CAI-013 | P2 | Sustav mjerenja pouzdanosti i ovlasti | Nije započeto | Mjerila, audit log, pragovi i opoziv ovlasti |
 | CAI-014 | P2 | Siguran workflow autonomnog razvoja | Nije započeto | Ograničene radnje, testni workflow, draft PR i stop uvjeti |
+| CAI-015 | P1 | Trajno učenje i provjerljiva baza znanja | Dizajn dokumentiran — implementacija nije započela | Verzionirani zapisi s izvorima, datumima provjere, statusima, automatskim osvježavanjem i audit tragom |
 
 ## Pravila ažuriranja
 
@@ -27,3 +28,6 @@ Ovaj backlog je radna lista. Status se mijenja samo uz poveznicu na PR, commit, 
 - Svaki blokator mora navesti što nedostaje i tko ga može ukloniti.
 - Ne zatvarati zadatak koji je samo djelomično implementiran.
 - Produkcijski deploy mora biti potvrđen zasebno od mergea.
+- Trajno znanje mora imati izvor, datum provjere i status; pretpostavke se ne smiju prikazivati kao činjenice.
+- AI ne smije učiti iz tajni, privatnih poruka ili nepotrebnih osobnih podataka.
+- Automatsko osvježavanje znanja u početnoj fazi priprema draft PR; ne mijenja pravilnik, ovlasti, bazu ni produkciju.
