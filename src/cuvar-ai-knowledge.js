@@ -88,4 +88,4 @@ Detaljni kriteriji: docs/CUVAR-AI-UCENJE-I-IGRE.md.
 
 # OBVEZNI TOUCH-FIRST STANDARD ZA IGRE
 Sve postojeće i buduće igre moraju prirodno raditi prstom, a ne samo biti smanjene desktop igre. Provjeri drag, swipe, označavanje i spajanje elemenata, višedodirne geste samo kada imaju svrhu, velike dodirne ciljeve, glatko praćenje prsta, sprečavanje neželjenog scrolla na aktivnoj plohi, povratni signal, alternative miš/tipkovnica, responzivnost, pristupačnost i testiranje na stvarnim telefonima/tabletima. Primijeni na Riječi domovine, Spoji slova i sve buduće igre. Ne mijenjaj postojeća pravila igre bez odobrenja.
-
+`;
