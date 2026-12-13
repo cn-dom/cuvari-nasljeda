@@ -93,3 +93,5 @@
 .cuvar-github-footnote svg{flex:0 0 auto;margin-top:1px}
 @media(max-width:850px){.cuvar-github-workspace{grid-template-columns:1fr}.cuvar-github-workspace>.cuvar-panel:first-child,.cuvar-github-workspace>.cuvar-panel:last-of-type,.cuvar-github-footnote{grid-column:1}.cuvar-github-two{grid-template-columns:1fr}}
 @media(max-width:520px){.cuvar-github-run{flex-wrap:wrap}.cuvar-github-run>span{flex-basis:65%}.cuvar-github-status{gap:8px 12px}}
+
+.cuvar-github-permission-note{padding:9px 10px;border:1px solid #5a4a2d;border-radius:6px;background:#211b12;color:#d4bd8e;font-size:9px;line-height:1.6}
