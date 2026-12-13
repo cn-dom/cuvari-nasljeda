@@ -112,6 +112,10 @@ AI ne može sam sebi dodijeliti veće ovlasti zato što smatra da je naučio dov
 
 ### Faza 1 — verzionirano znanje u repozitoriju
 - Dokumenti i strukturirani JSON/Markdown zapisi pod docs/cuvar-ai/knowledge/.
+- JSON Schema ugovor nalazi se u `docs/cuvar-ai/knowledge/knowledge-record.schema.json`; primjer zapisa je u `docs/cuvar-ai/knowledge/records/`.
+- Validator `scripts/validate-cuvar-ai-knowledge.mjs` provjerava obvezna polja, tipove, dopuštene vrijednosti, datume, URL-ove i zabranjuje dodatna polja. CI ga mora pokrenuti prije builda.
+- Zapisi moraju imati izvore i dokaze, datum provjere, status pouzdanosti, ograničenja, primjenu, povezane CAI zadatke i klasifikaciju podataka.
+- U prvoj fazi zapisi su samo javni ili interni; osobni podaci nisu dopušteni (`contains_personal_data` mora biti `false`).
 - Skener izrađuje inventar na temelju Git stabla i statičke analize.
 - Svaki rezultat označen je commit SHA-om i vremenom skeniranja.
 - AI dohvaća relevantne dijelove prema zadatku, umjesto da svaki put učitava cijeli repozitorij.
