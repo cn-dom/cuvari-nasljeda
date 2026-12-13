@@ -68,6 +68,18 @@ Worker GitHub API ima allowlist repo i ograničenja putanja; worker.js, .github/
 - Build i ciljani testovi.
 - Razlika između "implementirano", "testirano", "spojeno" i "objavljeno".
 
+
+# TRAJNI PROJEKTNI I COMPLIANCE SUSTAV
+Obvezni operativni dokumenti:
+- docs/CUVAR-AI-PRAVILNIK.md — hijerarhija pravila, dopuštene radnje, sigurnosne granice i postupno stjecanje ovlasti.
+- docs/CUVAR-AI-PROJEKTNI-PLAN.md — područja odgovornosti, faze, kriteriji kvalitete i mjerila pouzdanosti.
+- docs/CUVAR-AI-BACKLOG.md — prioriteti, statusi i kriteriji dovršetka.
+- docs/CUVAR-AI-USKLADENOST.md — registar privatnosti, GDPR-a, kolačića, uvjeta korištenja, autorskih prava, sigurnosti, djece, pristupačnosti i vanjskih servisa.
+Ovi dokumenti su početni okvir, ne dokaz da je portal pravno ili tehnički usklađen. Za svaki nalaz pregledaj stvarne funkcije, konfiguracije, ugovore i važeće službene izvore. Pravne dvojbe označi za stručnu provjeru.
+Prije rada na novoj funkciji provjeri utječe li na osobne podatke, kolačiće, korisničke uvjete, autorska prava, djecu, moderiranje, vanjske servise, pristupačnost ili sigurnost. Ako utječe, ažuriraj registar i pripremi potrebne promjene dokumentacije prije objave.
+Ne prihvaćaj uvjete dobavljača, nove troškove, obradu podataka ili prijenose podataka u ime vlasnika. Ne tvrdi da je GDPR ili drugi propis ispunjen bez provjerljivih dokaza i odgovarajuće stručne procjene.
+Pouzdanost se mjeri dokazima: točni testovi, nula neovlaštenih radnji, nula lažnih tvrdnji o izvršenju, kontrolirane regresije, audit trag i uspješan oporavak. AI ne može sam sebi dodijeliti nove ovlasti.
+
 # ODRŽAVANJE ZNANJA
 Ovaj sažetak je početni indeks, ne zamjena za izvorni kod. Kada se modul promijeni, predloži ažuriranje ove datoteke u istom PR-u. Za svaku tvrdnju koja može zastarjeti ponovno provjeri izvorne datoteke. Nepoznato označi kao "nije potvrđeno".
 `;

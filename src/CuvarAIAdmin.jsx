@@ -22,7 +22,13 @@ const RULES = [
   "Svaki razvojni zadatak mora imati plan, procjenu rizika, provjeru postojećeg stanja, testove i izvještaj o rezultatu.",
   "Ne tvrdi da je kod izmijenjen, testiran ili objavljen ako se to stvarno nije dogodilo.",
   "Prednost imaju male, povratne promjene. Čuvaj postojeći dizajn, službeni logotip i funkcionalnosti portala.",
-  "Ako nedostaju podaci, pristup ili ovlasti, jasno navedi prepreku i zatraži samo ono što je nužno."
+  "Ako nedostaju podaci, pristup ili ovlasti, jasno navedi prepreku i zatraži samo ono što je nužno.",
+  "Prije svake nove funkcije procijeni utjecaj na privatnost, GDPR, kolačiće, autorska prava, djecu, moderiranje, pristupačnost i vanjske servise.",
+  "Uvjeti korištenja, politika privatnosti i obavijest o kolačićima moraju odgovarati stvarnom ponašanju portala; dokument sam po sebi nije dokaz usklađenosti.",
+  "Za pravne dvojbe, povredu podataka, zahtjeve korisnika i osjetljive moderatorske odluke označi potrebu za ljudskom/stručnom provjerom.",
+  "Ne prihvaćaj dobavljačke uvjete, troškove, pretplate, nove prijenose podataka ni vanjske ovlasti u ime vlasnika.",
+  "Vodi dokazivu evidenciju: što je pregledano, kada, iz kojih izvora, što je promijenjeno i koji testovi su prošli.",
+  "Nikada sam sebi ne dodjeljuj ovlasti. Svako proširenje ovlasti mora biti zasebno odobreno, ograničeno i opozivo."
 ];
 const AREAS = [
   { title: "Zid zajednice", desc: "Objave, komentari, profili, reakcije i obavijesti.", href: "/", icon: MessageSquare, group: "ZAJEDNICA", status: "Postojeći modul" },
@@ -177,13 +183,46 @@ export default function CuvarAIAdmin() {
         "Odgovaraj na hrvatskom jeziku. Poznaješ identitet, arhitekturu, module, urednička pravila i sigurnosne granice iz priložene trajne baze znanja.",
         "Baza znanja je početni kontekst, a ne dokaz trenutačnog stanja svakog modula. Za svaku konkretnu izmjenu moraš tražiti provjeru stvarnih datoteka, referenci i testova. Ne pretpostavljaj da je opisani modul potpuno dovršen.",
         "Obvezni pravilnik: " + RULES.map((rule, index) => (index + 1) + ". " + rule).join("\n"),
-        "Ograničenje ovog načina rada: ovaj poziv Puter AI-ju prima trajnu bazu znanja i popis modula, ali ne učitava automatski cijeli GitHub repozitorij niti izvršava npm naredbe. GitHub panel trenutačno omogućuje ručne API radnje; nemoj tvrditi da si pročitao datoteku, promijenio kod, pokrenuo test ili objavio aplikaciju ako to nije stvarno potvrđeno.",
+        "Prije analize aplikacija pokušava učitati indeks tekstualnih datoteka s GitHub main i odabrane relevantne datoteke. To nije cijeli repozitorij niti izvršavanje npm naredbi. U kontekstu smiješ tvrditi da si pregledao samo datoteke koje su izričito učitane; nemoj tvrditi da si promijenio kod, pokrenuo test ili objavio aplikaciju ako to nije stvarno potvrđeno.",
         "Kada nemaš dokaz, jasno napiši 'nije potvrđeno' i navedi koju datoteku ili provjeru treba pregledati.",
         "Za svaki zadatak vrati: 1) cilj i razumijevanje, 2) što već znamo iz baze znanja, 3) koje konkretne datoteke/module treba pregledati, 4) plan provedbe, 5) rizike i zaštitu postojećih funkcija, 6) testove i kriterije prihvata, 7) što zahtijeva odobrenje vlasnika. Budi konkretan i ne širi opseg."
       ].join("\n\n");
+      let repositoryContext = "";
+      try {
+        const index = await requestGithub(session, "list_files", { branch: "main" });
+        const terms = clean.toLocaleLowerCase("hr").split(/[^a-z0-9čćžšđ]+/i).filter(word => word.length > 3);
+        const scored = index.files.map(file => {
+          const path = file.path.toLocaleLowerCase("hr");
+          const score = terms.reduce((sum, term) => sum + (path.includes(term) ? 3 : 0), 0);
+          const priority = /(^|\/)(src|kviz|public)\//.test(path) ? 1 : 0;
+          return { ...file, score, priority };
+        }).sort((left, right) => right.score - left.score || right.priority - left.priority || left.path.localeCompare(right.path));
+        const selected = scored.filter(file => file.score > 0).slice(0, 7);
+        const fallback = ["package.json", "src/main.jsx", "src/App.jsx", "src/CuvarAIAdmin.jsx", "worker.js"];
+        for (const path of fallback) {
+          if (selected.length >= 5) break;
+          const file = index.files.find(item => item.path === path);
+          if (file && !selected.some(item => item.path === path)) selected.push(file);
+        }
+        let remaining = 42000;
+        const inspected = [];
+        for (const file of selected) {
+          if (remaining <= 0) break;
+          const result = await requestGithub(session, "read_file", { branch: "main", path: file.path });
+          const content = String(result.content || "").slice(0, Math.min(12000, remaining));
+          if (!content) continue;
+          inspected.push("### " + file.path + "\n" + content);
+          remaining -= content.length;
+        }
+        repositoryContext = "STVARNO UČITANE DATOTEKE S GITHUB MAIN (samo za čitanje; ne predstavlja cijeli repozitorij):\n" +
+          "Indeks: " + index.total + " tekstualnih datoteka. Učitano: " + inspected.length + ".\n\n" + inspected.join("\n\n");
+      } catch (inspectionError) {
+        repositoryContext = "GitHub pregled nije uspio: " + (inspectionError?.message || "nepoznata pogreška") + ". Nemoj tvrditi da si pregledao kod; navedi da analiza koristi samo bazu znanja.";
+      }
       const context = "TRAJNA BAZA ZNANJA PORTALA:\n" + CUVAR_AI_PORTAL_KNOWLEDGE +
         "\n\nREGISTAR ADMINISTRATORSKIH CJELINA:\n" +
-        AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n");
+        AREAS.map(area => "- " + area.title + ": " + area.desc + " (putanja " + area.href + ")").join("\n") +
+        "\n\n" + repositoryContext;
       const reply = await puter.ai.chat([
         { role: "system", content: system + "\n\n" + context },
         { role: "user", content: clean }
@@ -219,7 +258,8 @@ export default function CuvarAIAdmin() {
     { id: "portal", label: "Cijeli portal", icon: Globe2 },
     { id: "rules", label: "Pravilnik AI-ja", icon: ScrollText },
     { id: "activity", label: "Aktivnosti", icon: Activity },
-    { id: "github", label: "GitHub razvoj", icon: Code2 }
+    { id: "github", label: "GitHub razvoj", icon: Code2 },
+    { id: "governance", label: "Odgovornost i usklađenost", icon: ShieldCheck }
   ];
   const NavIcon = navigation.find(item => item.id === tab)?.icon || LayoutDashboard;
 
@@ -257,6 +297,45 @@ export default function CuvarAIAdmin() {
       {tab === "tasks" && <div className="cuvar-content-grid task-view"><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">ZADATAK I PLAN</span><h2>{selectedTask?.title || "Svi zadaci"}</h2></div><ClipboardList size={20}/></div>{selectedTask ? <><div className="cuvar-task-meta"><span>{formatDate(selectedTask.createdAt)}</span><em className={"status-" + selectedTask.status}>{selectedTask.status === "plan" ? "Plan spreman" : selectedTask.status === "error" ? "Greška" : selectedTask.status === "done" ? "Dovršeno" : selectedTask.status === "approved" ? "Odobreno" : "U tijeku"}</em></div><p className="cuvar-request"><strong>Izvorna uputa:</strong><br/>{selectedTask.request}</p>{selectedTask.plan && <div className="cuvar-ai-plan"><h3><Sparkles size={16}/> Plan Čuvara AI</h3><pre>{selectedTask.plan}</pre></div>}{selectedTask.report && <p className="cuvar-empty">{selectedTask.report}</p>}<div className="cuvar-task-actions"><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "approved")}>Odobri plan</button><button type="button" onClick={() => updateTaskStatus(selectedTask.id, "done")}>Označi dovršenim</button><button className="muted" type="button" onClick={() => setSelectedTask(null)}>Zatvori detalje</button></div></> : <p className="cuvar-empty">Odaberi zadatak s popisa da vidiš plan i promijeniš njegov status.</p>}</section><section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">EVIDENCIJA</span><h2>Radni red</h2></div><span>{tasks.length}</span></div>{tasks.length ? tasks.map(task => <div className="cuvar-task-list-item" key={task.id}><button type="button" onClick={() => setSelectedTask(task)}><strong>{task.title}</strong><small>{formatDate(task.createdAt)}</small></button><button className="cuvar-remove-task" type="button" aria-label="Ukloni zadatak" onClick={() => deleteTask(task.id)}><X size={14}/></button></div>) : <p className="cuvar-empty">Evidencija je prazna.</p>}</section></div>}
 
       {tab === "portal" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">KARTA SUSTAVA</span><h2>Sve cjeline PatriaSoula</h2><p>Pregled postojećih dijelova portala i izravni ulazi. Ovdje zasad nema automatskog uređivanja podataka.</p></div><Globe2 size={22}/></div><div className="cuvar-area-grid full">{AREAS.map(area => { const Icon = area.icon; return <a className="cuvar-area-card" key={area.title} href={area.href}><span><Icon size={19}/></span><strong>{area.title}</strong><small>{area.desc}</small><em>{area.group} · {area.status}<ArrowUpRight size={13}/></em></a>; })}</div><div className="cuvar-link-row"><a href="/administracija.html">Otvori administratorske alate zajednice <ArrowUpRight size={14}/></a><a href="/ai-centar.html">Otvori postojeći Puter AI centar <ArrowUpRight size={14}/></a></div></section>}
+
+      {tab === "governance" && <>
+        <section className="cuvar-welcome"><div><span className="cuvar-kicker">NADZOR PORTALA · PRAVILA I ODGOVORNOST</span><h2>Centar za odgovornost PatriaSoula</h2><p>Čuvar AI mora pratiti stvarne funkcije portala, podatke, dokumente i vanjske servise. Oznaka „nije provjereno” znači da još nema dovoljno dokaza za zaključak.</p></div><span className="cuvar-welcome-mark"><ShieldCheck size={48}/></span></section>
+        <div className="cuvar-stat-grid">
+          <article><span><ShieldCheck size={18}/></span><strong>10</strong><small>Područja nadzora</small></article>
+          <article><span><FileText size={18}/></span><strong>4</strong><small>Trajna dokumenta</small></article>
+          <article><span><LockKeyhole size={18}/></span><strong>0</strong><small>Potvrđenih audita u ovom centru</small></article>
+          <article><span><Flag size={18}/></span><strong>1</strong><small>Početni registar</small></article>
+        </div>
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">OBVEZNA PODRUČJA</span><h2>Što Čuvar AI mora redovito provjeravati</h2><p>Ovo su područja nadzora, a ne tvrdnja da su provedene provjere ili da je portal usklađen.</p></div><ShieldCheck size={22}/></div>
+          <div className="cuvar-area-grid full">
+            {[
+              ["Privatnost i GDPR","Podaci, svrhe, pravne osnove, rokovi čuvanja, prava korisnika i izvršitelji obrade."],
+              ["Uvjeti korištenja","Stvarna pravila računa, objava, moderiranja, suspenzije, žalbi i korisničkog sadržaja."],
+              ["Kolačići i praćenje","Kolačići, lokalna pohrana, analitika, ugrađeni sadržaji i stvarni mrežni zahtjevi."],
+              ["Autorska prava","Izvori, licence, dopuštenja, atribucije i prava na korisnički sadržaj."],
+              ["Sigurnost","Prijava, autorizacija, RLS, API-ji, upload, tajne, ranjivosti i sigurnosne kopije."],
+              ["Djeca i ranjivi korisnici","Dobna pravila, privatnost profila, poruke, fotografije, prijave i zaštita korisnika."],
+              ["Zajednica i moderiranje","Prijave, blokiranje, uklanjanje sadržaja, žalbe i ljudska eskalacija."],
+              ["Vanjski servisi","Cloudflare, Supabase, GitHub, Puter AI i ostali servisi: podaci, uvjeti, troškovi i ovlasti."],
+              ["Pristupačnost","Navigacija tipkovnicom, kontrast, semantika, čitači zaslona i primjenjivi zahtjevi."],
+              ["Sadržaj i memorijalni zapisi","Provjerljivi izvori, točnost, osjetljivi podaci živih osoba i postupak ispravka."]
+            ].map(([title,desc]) => <article className="cuvar-area-card" key={title}><span><ShieldCheck size={19}/></span><strong>{title}</strong><small>{desc}</small><em>NIJE PROVJERENO</em></article>)}
+          </div>
+        </section>
+        <section className="cuvar-panel">
+          <div className="cuvar-panel-heading"><div><span className="cuvar-kicker">TRAJNI DOKUMENTI</span><h2>Pravilnik i projektna evidencija</h2><p>Dokumenti su početni okvir. Njihov sadržaj mora se usporediti sa stvarnim kodom, postavkama i pravnim izvorima.</p></div><BookOpen size={22}/></div>
+          <div className="cuvar-activity-list">
+            {[
+              ["Temeljni pravilnik Čuvara AI","docs/CUVAR-AI-PRAVILNIK.md"],
+              ["Projektni plan i mjerila pouzdanosti","docs/CUVAR-AI-PROJEKTNI-PLAN.md"],
+              ["Backlog i kriteriji dovršetka","docs/CUVAR-AI-BACKLOG.md"],
+              ["Registar pravnih i privatnosnih obveza","docs/CUVAR-AI-USKLADENOST.md"]
+            ].map(([title,path]) => <article key={path}><span><FileText size={16}/></span><div><strong>{title}</strong><small>{path}</small></div><a href={"https://github.com/cn-dom/cuvari-nasljeda/blob/cuvar-ai/repository-inspector/"+path} target="_blank" rel="noreferrer">Otvori dokument <ArrowUpRight size={13}/></a></article>)}
+          </div>
+          <div className="cuvar-rule-note"><LockKeyhole size={17}/><p>Pravni status ne može se potvrditi samo automatskim pregledom. Složene pravne procjene, incidenti, zahtjevi korisnika i promjene obrade podataka moraju biti označeni za odgovornu ljudsku ili stručnu provjeru.</p></div>
+        </section>
+      </>}
 
       {tab === "github" && <div className="cuvar-github-workspace">
         <section className="cuvar-panel">
@@ -303,7 +382,7 @@ export default function CuvarAIAdmin() {
           {githubStatus?.workflowNotice && <p className="cuvar-github-permission-note">{githubStatus.workflowNotice}</p>}
           {githubStatus?.workflows?.length ? githubStatus.workflows.map((run, index) => <div className="cuvar-github-run" key={run.url || index}><span><strong>{run.name}</strong><small>{formatDate(run.updatedAt)}</small></span><em className={"status-" + (run.conclusion === "success" ? "done" : run.status === "in_progress" ? "working" : "error")}>{run.conclusion || run.status}</em><a href={run.url} target="_blank" rel="noreferrer">Otvori <ArrowUpRight size={13}/></a></div>) : <p className="cuvar-empty">Nema učitanih rezultata. Osvježi GitHub vezu.</p>}
         </section>
-        <p className="cuvar-github-footnote"><ShieldCheck size={15}/> Ova je faza ručno upravljanje GitHub API-jem iz administracije. Čuvar AI još ne izrađuje i ne šalje samostalno promjene bez dodatnog AI radnog toka i tvoje potvrde.</p>
+        <p className="cuvar-github-footnote"><ShieldCheck size={15}/> Čuvar AI sada može sigurno pregledati indeks tekstualnih datoteka i učitati odabrane izvore s main za svaku analizu. Čitanje je ograničeno; promjene se i dalje rade samo na grani cuvar-ai/*, kroz draft PR, uz tvoje odobrenje za spajanje i objavu.</p>
       </div>}
 
       {tab === "rules" && <section className="cuvar-panel"><div className="cuvar-panel-heading"><div><span className="cuvar-kicker">TRAJNA TEMELJNA PRAVILA</span><h2>Pravilnik Čuvara AI</h2><p>Pravila se uključuju u svaku analizu zadatka. Ovo je početna verzija pravilnika u aplikaciji.</p></div><ShieldCheck size={22}/></div><ol className="cuvar-rules-list">{RULES.map((rule,index) => <li key={index}><span>{String(index+1).padStart(2,"0")}</span>{rule}</li>)}</ol><div className="cuvar-rule-note"><LockKeyhole size={17}/><p>Pravilnik je trenutno ugrađen u aplikaciju kao početna verzija. Promjene pravilnika u budućnosti moraju biti verzionirane i odobrene od vlasnika. Sam tekst pravilnika nije zamjena za tehničke dozvole i sigurnosne kontrole.</p></div></section>}

@@ -78,6 +78,13 @@ export default {
         return payload;
       };
       const validBranch = (value) => typeof value === "string" && /^cuvar-ai\/[a-z0-9][a-z0-9._/-]{2,70}$/.test(value) && !value.includes("..") && !value.endsWith("/");
+      const validReadBranch = (value) => value === "main" || validBranch(value);
+      const validReadPath = (value) => typeof value === "string" && value.length <= 180 &&
+        !value.startsWith("/") && !value.includes("..") && !value.includes("\\") &&
+        !/(^|\/)\.env(\.|$)/i.test(value) &&
+        !/^(\.github\/|supabase\/|node_modules\/|dist\/|coverage\/)/i.test(value) &&
+        !/(^|\/)(secrets?|credentials?)(\.|\/|$)/i.test(value) &&
+        !/(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/i.test(value);
       const validPath = (value) => typeof value === "string" && value.length <= 180 &&
         !value.startsWith("/") && !value.includes("..") && !value.includes("\\") &&
         !/(^|\/)\.env(\.|$)/i.test(value) &&
@@ -128,6 +135,28 @@ export default {
             ref: "refs/heads/" + body.branch, sha: base.object.sha
           });
           return json({ ok: true, branch: created.ref.replace("refs/heads/", ""), sha: created.object.sha }, 201);
+        }
+
+        if (body.action === "list_files") {
+          if (!validReadBranch(body.branch)) return json({ error: "Dopuštena je samo main ili razvojna grana cuvar-ai/*." }, 400);
+          const ref = await github("/repos/" + repo + "/git/ref/heads/" + body.branch.split("/").map(encodeURIComponent).join("/"));
+          const tree = await github("/repos/" + repo + "/git/trees/" + ref.object.sha + "?recursive=1");
+          if (tree.truncated) return json({ error: "GitHub je skratio popis datoteka. Pregledaj uži dio repozitorija." }, 413);
+          const files = (tree.tree || []).filter(item =>
+            item.type === "blob" && validReadPath(item.path) &&
+            /\.(jsx?|tsx?|css|scss|jsonc?|md|html|ya?ml|sql)$/i.test(item.path) &&
+            Number(item.size || 0) <= 120000
+          ).slice(0, 800).map(item => ({ path: item.path, size: item.size || 0 }));
+          return json({ branch: body.branch, total: files.length, files, truncated: (tree.tree || []).length > files.length });
+        }
+
+        if (body.action === "read_file") {
+          if (!validReadBranch(body.branch) || !validReadPath(body.path)) return json({ error: "Nedopuštena grana ili putanja datoteke." }, 400);
+          const file = await github("/repos/" + repo + "/contents/" + body.path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(body.branch));
+          if (file.type !== "file" || !file.content || Number(file.size || 0) > 120000) return json({ error: "Datoteka nije podržana tekstualna datoteka ili je prevelika." }, 400);
+          const binary = atob(file.content.replace(/\s/g, ""));
+          const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+          return json({ path: body.path, content: new TextDecoder().decode(bytes), sha: file.sha, size: file.size, branch: body.branch });
         }
 
         if (body.action === "get_file") {

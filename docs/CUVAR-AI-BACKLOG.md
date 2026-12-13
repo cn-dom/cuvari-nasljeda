@@ -1,0 +1,28 @@
+# Backlog Čuvara AI — PatriaSoul
+
+Ovaj backlog je početna radna lista, a ne dokaz da su zadaci izvršeni. Status se mijenja samo uz poveznicu na PR, commit, test ili drugi dokaz.
+
+| ID | Prioritet | Zadatak | Status | Kriterij dovršetka |
+|---|---|---|---|---|
+| CAI-001 | P1 | Siguran pregled repozitorija s ograničenim čitanjem | U provjeri kroz PR #120 | CI zelen, sigurnosni pregled, odobren merge i zaseban deploy |
+| CAI-002 | P1 | Trajni projektni plan, backlog i pravilnik | U izradi | Dokumenti verzionirani, međusobno povezani i uključeni u AI kontekst |
+| CAI-003 | P1 | Inventar svih ruta, komponenti i funkcija | Nije započeto | Popis s putanjama, statusom i dokazom |
+| CAI-004 | P1 | Inventar osobnih podataka i tokova obrade | Nije započeto | Tablica podataka, svrha, pravna osnova za provjeru, primatelji, rokovi i lokacije |
+| CAI-005 | P1 | Pregled uvjeta korištenja, privatnosti i kolačića | Nije započeto | Dokumenti uspoređeni sa stvarnim funkcijama i označene praznine |
+| CAI-006 | P1 | Sigurnosni pregled Auth, RLS, API-ja i Storagea | Nije započeto | Nalazi s dokazima i testovima, bez izmjene produkcijske baze |
+| CAI-007 | P1 | Inventar vanjskih servisa i licenci | Nije započeto | Dobavljač, svrha, podaci, uvjeti, trošak, DPA i vlasnik |
+| CAI-008 | P2 | Registar autorskih prava i izvora sadržaja | Nije započeto | Evidencija licenci, dopuštenja, atribucija i nepoznatih prava |
+| CAI-009 | P2 | Pravila zajednice, prijave i žalbe | Nije započeto | Usklađen postupak, ovlasti, evidencija i ljudska eskalacija |
+| CAI-010 | P2 | Pristupačnost i zaštita maloljetnika | Nije započeto | Audit relevantnih funkcija i plan korekcija |
+| CAI-011 | P1 | Projektni dashboard s dokazima i statusima | Nije započeto | Prikaz prioriteta, rizika, PR-ova, CI i odluka |
+| CAI-012 | P2 | Automatizirani tjedni izvještaj | Odgođeno | Stabilan autonomni ciklus, točni podaci i odobrena automatizacija |
+| CAI-013 | P2 | Sustav mjerenja pouzdanosti i ovlasti | Nije započeto | Mjerila, audit log, pragovi i opoziv ovlasti |
+| CAI-014 | P2 | Siguran workflow autonomnog razvoja | Nije započeto | Ograničene radnje, testni workflow, draft PR i stop uvjeti |
+
+## Pravila ažuriranja
+
+- Novi zadatak mora imati razlog, prioritet i kriterij prihvata.
+- Statusi: Nije započeto, U izradi, U provjeri, Blokirano, Dovršeno.
+- Dovršeno znači da postoji dokaz; samo napisan dokument ili AI tvrdnja nisu dovoljni.
+- Svaki blokator mora navesti što nedostaje i tko ga može ukloniti.
+- Ne zatvarati zadatak koji je samo djelomično implementiran.
