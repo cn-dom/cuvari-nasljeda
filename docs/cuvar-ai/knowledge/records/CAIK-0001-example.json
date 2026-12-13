@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "id": "CAIK-0001",
+  "category": "technical",
+  "title": "Pointer Events objedinjuje unos mišem i dodirom",
+  "claim": "Pointer Events pruža jedinstven model događaja za miš, olovku i dodir, uključujući otkazivanje i hvatanje pokazivača.",
+  "summary": "Službena MDN dokumentacija opisuje Pointer Events API te događaje pointerdown, pointermove, pointerup i pointercancel. Za igre PatriaSoul to je relevantno pri izradi gesti povlačenja i sigurnom oporavku kada preglednik prekine gestu. Ovaj primjer je ilustracija formata, a ne potvrda da je funkcionalnost testirana na stvarnom uređaju.",
+  "sources": [
+    {
+      "type": "official_docs",
+      "title": "MDN – Pointer events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events",
+      "publisher": "Mozilla",
+      "published_at": null,
+      "accessed_at": "2026-12-13"
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "source_review",
+      "reference": "MDN Pointer events dokumentacija, pregledana 2026-12-13",
+      "result": "Dokumentacija opisuje zajednički model događaja za različite vrste pokazivača; stvarno ponašanje igre na uređaju nije testirano."
+    }
+  ],
+  "status": "single_source",
+  "confidence": 80,
+  "limitations": [
+    "Oslanja se na jedan službeni dokumentacijski izvor.",
+    "Ne predstavlja rezultat testiranja PatriaSoul igre na fizičkom telefonu ili tabletu."
+  ],
+  "applicability": "Koristiti kao tehničku osnovu pri pregledu gesti u igrama, uz testiranje pointercancel, pointer capture i ponašanja na stvarnim uređajima.",
+  "related_tasks": ["CAI-018", "CAI-042", "CAI-047"],
+  "data_classification": "public",
+  "contains_personal_data": false,
+  "created_at": "2026-12-13T20:00:00Z",
+  "last_verified_at": "2026-12-13",
+  "review_after": "2027-03-13",
+  "created_by": "CuvarAI"
+}
