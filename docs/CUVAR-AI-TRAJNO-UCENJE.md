@@ -124,6 +124,14 @@ AI ne može sam sebi dodijeliti veće ovlasti zato što smatra da je naučio dov
 - AI dohvaća relevantne dijelove prema zadatku, umjesto da svaki put učitava cijeli repozitorij.
 - PR je obvezan za trajne promjene znanja.
 
+### Usporedba inventara između commitova (CAI-025)
+- `scripts/compare-cuvar-ai-inventories.mjs` uspoređuje dva manifesta iz read-only skenera.
+- Izvještava nove, promijenjene, uklonjene i nepromijenjene putanje te razlike SHA-256 kada su oba sažetka dostupna.
+- Heurističke oznake visoke/srednje/niske pozornosti služe samo za usmjeravanje ljudskog pregleda; nisu dokaz ranjivosti.
+- CI u pull requestu i na `main` izrađuje osnovni inventar iz baznog commita i uspoređuje ga s inventarom aktualnog commita.
+- Izvještaj se sprema kao kratkotrajni CI artefakt; ne mijenja repozitorij, bazu, produkciju ni ovlasti.
+- Datoteke bez hash vrijednosti ostaju ograničenje; izvještaj to izričito navodi.
+
 ### Faza 2 — automatizirano osvježavanje
 - GitHub Actions workflow na promjene relevantnih putanja i periodično.
 - Ponovljiv skener s ograničenim pravima i bez pristupa tajnama koje mu nisu potrebne.
