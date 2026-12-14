@@ -27,11 +27,33 @@ jobs:
         run: node scripts/validate-cuvar-ai-knowledge.mjs
       - name: Izradi read-only inventar repozitorija za Čuvar AI
         run: node scripts/scan-cuvar-ai-repository.mjs > "$RUNNER_TEMP/cuvar-ai-repository-inventory.json"
+      - name: Izradi osnovni inventar i usporedi commitove
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            git worktree add --detach "$RUNNER_TEMP/cuvar-ai-base" "$BASE_SHA"
+            (cd "$RUNNER_TEMP/cuvar-ai-base" && node scripts/scan-cuvar-ai-repository.mjs) > "$RUNNER_TEMP/cuvar-ai-base-inventory.json"
+          else
+            printf '%s\\n' '{"schema_version":"1.0","commit_sha":null,"files":[]}' > "$RUNNER_TEMP/cuvar-ai-base-inventory.json"
+          fi
+          node scripts/compare-cuvar-ai-inventories.mjs "$RUNNER_TEMP/cuvar-ai-base-inventory.json" "$RUNNER_TEMP/cuvar-ai-repository-inventory.json" > "$RUNNER_TEMP/cuvar-ai-inventory-diff.json"
+      - name: Testiraj usporedbu inventara Čuvara AI
+        run: node --test scripts/compare-cuvar-ai-inventories.test.mjs
       - name: Pohrani inventar kao CI artefakt
         uses: actions/upload-artifact@v4
         with:
           name: cuvar-ai-repository-inventory-${{ github.sha }}
           path: ${{ runner.temp }}/cuvar-ai-repository-inventory.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Pohrani usporedbu inventara kao CI artefakt
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuvar-ai-inventory-diff-${{ github.sha }}
+          path: ${{ runner.temp }}/cuvar-ai-inventory-diff.json
           if-no-files-found: error
           retention-days: 14
       - name: Provjeri sintaksu javnih skripti
