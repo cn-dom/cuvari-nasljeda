@@ -36,7 +36,7 @@ Ovaj backlog je središnji popis rada Čuvara AI-ja. Obuhvaća održavanje porta
 | CAI-015 | P1 | Trajno učenje i provjerljiva baza znanja | Dizajn dokumentiran — implementacija nije započela | Verzionirani zapisi s izvorima, datumima, statusima i audit tragom |
 | CAI-017 | P1 | Registar kontinuiranog učenja i zastarjelosti znanja | Pravila definirana — alat nije implementiran | Zapisi s izvorima, verzijama, primjenom i rokovima provjere |
 | CAI-023 | P1 | Skener strukture repozitorija i manifest inventara | Nije započeto | Ponovljiv manifest povezan s commit SHA-om i vremenom skeniranja |
-| CAI-024 | P1 | Shema i validacija zapisa znanja | Nije započeto | Strojno validirana shema, obvezni izvor, datum i status pouzdanosti |
+| CAI-024 | P1 | Shema i validacija zapisa znanja | U provjeri — JSON Schema, primjer zapisa i Node validator pripremljeni u PR-u | CI potvrđuje shemu i sve JSON zapise; obvezni izvori, datumi, status, pouzdanost i zabrana osobnih podataka |
 | CAI-025 | P2 | Usporedba inventara između commitova | Nije započeto | Prikaz novih, promijenjenih, uklonjenih i potencijalno rizičnih elemenata |
 | CAI-026 | P2 | Sigurno periodično osvježavanje znanja kroz draft PR | Nije započeto | Ograničeni workflow, bez tajni, bez automatskog mergea i deploya |
 | CAI-027 | P2 | Povezati relevantno znanje s AI adminom | Nije započeto | AI dobiva samo relevantne, verzionirane zapise uz prikaz izvora |

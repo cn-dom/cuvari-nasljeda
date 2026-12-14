@@ -23,6 +23,8 @@ jobs:
           node-version: 22
       - name: Instaliraj ovisnosti
         run: npm install --no-audit --no-fund
+      - name: Validiraj strukturirane zapise znanja Čuvara AI
+        run: node scripts/validate-cuvar-ai-knowledge.mjs
       - name: Provjeri sintaksu javnih skripti
         run: |
           node --check public/vjera-hrvata.js

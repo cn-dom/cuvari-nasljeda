@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cuvari-nasljeda.patriasoul.workers.dev/schemas/cuvar-ai-knowledge-record-1.0.json",
+  "title": "Čuvar AI knowledge record",
+  "description": "Strogi format za provjerljive, verzionirane zapise znanja PatriaSoul projekta.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "category",
+    "title",
+    "claim",
+    "summary",
+    "sources",
+    "evidence",
+    "status",
+    "confidence",
+    "limitations",
+    "applicability",
+    "related_tasks",
+    "data_classification",
+    "contains_personal_data",
+    "created_at",
+    "last_verified_at",
+    "review_after",
+    "created_by"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "id": { "type": "string", "pattern": "^CAIK-[0-9]{4,}$" },
+    "category": {
+      "type": "string",
+      "enum": ["project", "experience", "technical", "security", "editorial", "decision"]
+    },
+    "title": { "type": "string", "minLength": 5, "maxLength": 160 },
+    "claim": { "type": "string", "minLength": 10, "maxLength": 1000 },
+    "summary": { "type": "string", "minLength": 10, "maxLength": 3000 },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "url", "publisher", "accessed_at"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["official_docs", "standard", "repository", "test", "owner_decision", "other"]
+          },
+          "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+          "url": { "type": "string", "format": "uri" },
+          "publisher": { "type": "string", "minLength": 2, "maxLength": 160 },
+          "published_at": { "type": ["string", "null"], "format": "date" },
+          "accessed_at": { "type": "string", "format": "date" },
+          "version": { "type": "string", "maxLength": 100 }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "reference", "result"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["source_review", "repository_inspection", "commit", "test_run", "owner_confirmation"]
+          },
+          "reference": { "type": "string", "minLength": 3, "maxLength": 500 },
+          "result": { "type": "string", "minLength": 3, "maxLength": 1000 },
+          "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "environment": { "type": "string", "maxLength": 160 }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["unverified", "single_source", "corroborated", "stale", "disputed", "rejected"]
+    },
+    "confidence": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3, "maxLength": 500 }
+    },
+    "applicability": { "type": "string", "minLength": 5, "maxLength": 1500 },
+    "related_tasks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^CAI-[0-9]{3}$" }
+    },
+    "data_classification": { "type": "string", "enum": ["public", "internal"] },
+    "contains_personal_data": { "const": false },
+    "created_at": { "type": "string", "format": "date-time" },
+    "last_verified_at": { "type": "string", "format": "date" },
+    "review_after": { "type": "string", "format": "date" },
+    "created_by": { "type": "string", "enum": ["CuvarAI", "PatriaSoul"] },
+    "supersedes": { "type": "string", "pattern": "^CAIK-[0-9]{4,}$" }
+  }
+}
