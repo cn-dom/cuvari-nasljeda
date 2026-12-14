@@ -25,6 +25,15 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Validiraj strukturirane zapise znanja Čuvara AI
         run: node scripts/validate-cuvar-ai-knowledge.mjs
+      - name: Izradi read-only inventar repozitorija za Čuvar AI
+        run: node scripts/scan-cuvar-ai-repository.mjs > "$RUNNER_TEMP/cuvar-ai-repository-inventory.json"
+      - name: Pohrani inventar kao CI artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuvar-ai-repository-inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/cuvar-ai-repository-inventory.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Provjeri sintaksu javnih skripti
         run: |
           node --check public/vjera-hrvata.js
