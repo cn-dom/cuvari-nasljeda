@@ -132,6 +132,14 @@ AI ne može sam sebi dodijeliti veće ovlasti zato što smatra da je naučio dov
 - Izvještaj se sprema kao kratkotrajni CI artefakt; ne mijenja repozitorij, bazu, produkciju ni ovlasti.
 - Datoteke bez hash vrijednosti ostaju ograničenje; izvještaj to izričito navodi.
 
+### Procjena rizika i prioriteta promjena (CAI-077)
+- `scripts/assess-cuvar-ai-change-risk.mjs` obrađuje JSON izvještaj iz CAI-025 i daje sortirani popis promijenjenih putanja s prioritetima P0–P3.
+- Sigurnost/autentikacija i baze/migracije označavaju se P0 te traže izričito odobrenje vlasnika; CI/deploy konfiguracija označava se P1 i također traži odobrenje vlasnika.
+- API/Worker i ovisnosti dobivaju P1 za tehnički pregled; javni sadržaj i mediji P2 za uredničku/činjeničnu/licencnu provjeru; neprepoznate putanje ostaju P3.
+- Oznake se temelje na nazivima putanja i služe samo za trijažu. Nisu dokaz ranjivosti, stvarnog učinka ni potpuna analiza diff-a.
+- CI izrađuje kratkotrajni JSON artefakt i pokreće testove. Alat je read-only: ne mijenja kod, backlog, bazu, tajne, prava, merge ni deploy.
+- P0 oznaka znači da se promjena ne smije smatrati odobrenom bez zasebne ljudske odluke; izvještaj sam ne blokira GitHub merge.
+
 ### Faza 2 — automatizirano osvježavanje
 - GitHub Actions workflow na promjene relevantnih putanja i periodično.
 - Ponovljiv skener s ograničenim pravima i bez pristupa tajnama koje mu nisu potrebne.
