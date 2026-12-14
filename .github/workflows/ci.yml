@@ -38,7 +38,7 @@ jobs:
             git worktree add --detach "$RUNNER_TEMP/cuvar-ai-base" "$BASE_SHA"
             (cd "$RUNNER_TEMP/cuvar-ai-base" && node scripts/scan-cuvar-ai-repository.mjs) > "$RUNNER_TEMP/cuvar-ai-base-inventory.json"
           else
-            printf '%s\\n' '{"schema_version":"1.0","commit_sha":null,"files":[]}' > "$RUNNER_TEMP/cuvar-ai-base-inventory.json"
+            printf '%s' '{"schema_version":"1.0","commit_sha":null,"files":[]}' > "$RUNNER_TEMP/cuvar-ai-base-inventory.json"
           fi
           node scripts/compare-cuvar-ai-inventories.mjs "$RUNNER_TEMP/cuvar-ai-base-inventory.json" "$RUNNER_TEMP/cuvar-ai-repository-inventory.json" > "$RUNNER_TEMP/cuvar-ai-inventory-diff.json"
       - name: Testiraj usporedbu inventara Čuvara AI
