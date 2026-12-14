@@ -116,7 +116,10 @@ AI ne može sam sebi dodijeliti veće ovlasti zato što smatra da je naučio dov
 - Validator `scripts/validate-cuvar-ai-knowledge.mjs` provjerava obvezna polja, tipove, dopuštene vrijednosti, datume, URL-ove i zabranjuje dodatna polja. CI ga mora pokrenuti prije builda.
 - Zapisi moraju imati izvore i dokaze, datum provjere, status pouzdanosti, ograničenja, primjenu, povezane CAI zadatke i klasifikaciju podataka.
 - U prvoj fazi zapisi su samo javni ili interni; osobni podaci nisu dopušteni (`contains_personal_data` mora biti `false`).
-- Skener izrađuje inventar na temelju Git stabla i statičke analize.
+- Read-only skener `scripts/scan-cuvar-ai-repository.mjs` koristi `git ls-files` i izrađuje JSON manifest bez mijenjanja repozitorija.
+- Manifest bilježi commit SHA, vrijeme, putanje, vrste i veličine datoteka te SHA-256 za datoteke do 5 MiB; osjetljive putanje se izostavljaju.
+- Statička analiza izdvaja samo heurističke kandidate ruta i React komponenti; nije dokaz da su rute aktivne ili komponente korištene.
+- CI sprema manifest kao kratkotrajni workflow artefakt; nije trajna baza znanja i ne šalje sadržaj datoteka.
 - Svaki rezultat označen je commit SHA-om i vremenom skeniranja.
 - AI dohvaća relevantne dijelove prema zadatku, umjesto da svaki put učitava cijeli repozitorij.
 - PR je obvezan za trajne promjene znanja.
