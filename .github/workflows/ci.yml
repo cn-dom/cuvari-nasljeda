@@ -71,7 +71,7 @@ jobs:
           path: ${{ runner.temp }}/cuvar-ai-change-risk.json
           if-no-files-found: error
           retention-days: 14
-      - name: Provjeri sintaksu javnih skripti
+      - name: Testiraj stabilnost dnevnog izazova Riječi domovine\n        run: npm run test:wordgames:daily-date\n\n      - name: Provjeri sintaksu javnih skripti
         run: |
           node --check public/vjera-hrvata.js
           node --check public/na-danasnji-dan.js
