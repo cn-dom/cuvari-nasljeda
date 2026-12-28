@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Brain, CalendarDays, Check, Grid3X3, Link2, Search, Shuffle, Sparkles, Trophy } from "lucide-react";
 import RijeciDomovine from "./RijeciDomovine";
 import SpojiSlova from "./SpojiSlova";
+import { getDailyWordIndex } from "../utils/dailyWord";
 
 const BANK = [
   { word:"HRVATSKA", clue:"Država na istočnoj obali Jadrana i u srednjoj Europi.", group:"Domovina" },
@@ -683,7 +684,7 @@ export default function CentarIgaraRijeci({onBack,playerName}) {
   const todayKey=new Date().toLocaleDateString("sv-SE");
   const dailyKey=`patriasoul_wordgames_daily_${todayKey}`;
   const [dailyGuesses,setDailyGuesses]=useState(()=>{try{return JSON.parse(localStorage.getItem(dailyKey)||"[]");}catch{return [];}});
-  const dailyWord=DAILY[(Math.floor(new Date().setHours(0,0,0,0)/86400000))%DAILY.length];
+  const dailyWord=DAILY[getDailyWordIndex(todayKey,DAILY.length)];
   const dailyWon=dailyGuesses.some(guess=>normalize(guess)===normalize(dailyWord));
   const dailyDone=dailyWon||dailyGuesses.length>=6;
   const scrambled=useMemo(()=>shuffle(item.clean.split("")),[item]);
