@@ -683,7 +683,7 @@ export default function CentarIgaraRijeci({onBack,playerName}) {
   const todayKey=new Date().toLocaleDateString("sv-SE");
   const dailyKey=`patriasoul_wordgames_daily_${todayKey}`;
   const [dailyGuesses,setDailyGuesses]=useState(()=>{try{return JSON.parse(localStorage.getItem(dailyKey)||"[]");}catch{return [];}});
-  const dailyWord=DAILY[(Math.floor(new Date().setHours(0,0,0,0)/86400000))%DAILY.length];
+  const [dailyYear,dailyMonth,dailyDay]=todayKey.split("-").map(Number);\n  const dailyCalendarDay=Math.floor(Date.UTC(dailyYear,dailyMonth-1,dailyDay)/86400000);\n  const dailyWord=DAILY[((dailyCalendarDay%DAILY.length)+DAILY.length)%DAILY.length];
   const dailyWon=dailyGuesses.some(guess=>normalize(guess)===normalize(dailyWord));
   const dailyDone=dailyWon||dailyGuesses.length>=6;
   const scrambled=useMemo(()=>shuffle(item.clean.split("")),[item]);
