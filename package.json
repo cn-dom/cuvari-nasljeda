@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "build:quiz": "vite build kviz --config kviz/vite.config.js",
     "test:browser": "node scripts/browser-smoke.mjs",
-    "audit:hrvatska-pamti": "node scripts/audit-hrvatska-pamti.mjs"
+    "audit:hrvatska-pamti": "node scripts/audit-hrvatska-pamti.mjs",
+    "test:wordgames:daily-date": "node scripts/test-wordgames-daily-date.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",
@@ -31,4 +32,4 @@
   "devDependencies": {
     "playwright": "^1.56.1"
   }
-}
+}\n
