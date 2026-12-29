@@ -1,0 +1,21 @@
+name: Daily uptime check
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Čuvari nasljeđa website
+        run: |
+          curl --fail --silent --show-error --location --max-time 30 --output /dev/null --write-out "Website HTTP %{http_code}\n" https://cuvari-nasljeda.patriasoul.workers.dev/
+
+      - name: Check Supabase Auth health endpoint
+        run: |
+          curl --fail --silent --show-error --location --max-time 30 --output /dev/null --write-out "Supabase Auth HTTP %{http_code}\n" https://azerctpwfzdivydsxyex.supabase.co/auth/v1/health
