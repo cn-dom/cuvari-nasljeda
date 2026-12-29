@@ -1,0 +1,45 @@
+name: PatriaSoul · Dnevna provjera dostupnosti
+
+on:
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-check:
+    name: Provjeri portal i Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Provjeri dostupnost portala
+        run: |
+          set -euo pipefail
+          URL="https://cuvari-nasljeda.patriasoul.workers.dev/"
+          STATUS="$(curl --silent --show-error --location --output /tmp/portal.html --write-out '%{http_code}' --max-time 30 "$URL")"
+          echo "Portal HTTP status: $STATUS"
+          test "$STATUS" = "200"
+          grep -qi '<html' /tmp/portal.html
+
+      - name: Provjeri Supabase Auth servis
+        env:
+          SUPABASE_URL: https://azerctpwfzdivydsxyex.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Nedostaje VITE_SUPABASE_PUBLISHABLE_KEY u GitHub Actions secrets."
+            exit 1
+          fi
+          STATUS="$(curl --silent --show-error --output /tmp/supabase-auth.json --write-out '%{http_code}' --max-time 30 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/auth/v1/settings")"
+          echo "Supabase Auth HTTP status: $STATUS"
+          test "$STATUS" = "200"
+          node -e "const x=require('/tmp/supabase-auth.json'); if (!x || typeof x !== 'object') process.exit(1); console.log('Supabase Auth odgovara.');"
+
+      - name: Sažetak provjere
+        run: |
+          echo "Portal i Supabase Auth uspješno su odgovorili."
+          echo "Napomena: ova provjera potvrđuje dostupnost servisa, ali ne pokušava prijavu stvarnog korisnika.";
